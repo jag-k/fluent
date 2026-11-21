@@ -1,6 +1,6 @@
 {
   "name": "@jag-k/fluent-kit",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Tooling of @jag-k/fluent: the l10n CLI (extract the code's texts into FTL, type t.byId, check translations), its config, and plugins for Vite, Rollup, Rolldown, webpack, Rspack, esbuild and Bun.",
   "keywords": [
     "bun-plugin",
