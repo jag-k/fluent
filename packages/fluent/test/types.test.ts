@@ -66,8 +66,8 @@ test("id syntax: any case, ASCII only, a dot for an attribute; unions member by 
 
 test("t: args checked, dynamic ids rejected", () => {
   const t = createTranslator<"types-test">(quiet());
-  const app = "RutonyChat";
-  expect(t("Where the { $app } data is", { app })).toBe("Where the RutonyChat data is");
+  const app = "Acme Notes";
+  expect(t("Where the { $app } data is", { app })).toBe("Where the Acme Notes data is");
   // @ts-expect-error a missing variable
   t("Where the { $app } data is");
   // @ts-expect-error an extra variable
@@ -79,8 +79,8 @@ test("t: args checked, dynamic ids rejected", () => {
   t(built);
   // @ts-expect-error a descriptor with a non-literal text needs an id
   t({ msg: built });
-  expect(t({ id: "greeting", msg: built })).toBe("Hello RutonyChat");
-  expect(t({ id: "where", msg: "Where the { $app } data is", context: "import dialog" }, { app })).toContain("RutonyChat");
+  expect(t({ id: "greeting", msg: built })).toBe("Hello Acme Notes");
+  expect(t({ id: "where", msg: "Where the { $app } data is", context: "import dialog" }, { app })).toContain("Acme Notes");
 
   const font = msg({ id: "font", msg: "Font", attributes: { hint: "Installed where { $app } runs", placeholder: "Font name" } });
   t(font);

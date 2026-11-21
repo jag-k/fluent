@@ -20,14 +20,13 @@ describe("Localized", () => {
     const out = Localized({
       id: "hint",
       text: "Nothing found. <link>Open the <b>connection</b></link>",
-      // biome-ignore lint/a11y/useAnchorContent: the link's text comes from the message
-      elems: { link: <a href="/admin/connections/rutony" />, b: <b /> },
+      elems: { link: <a href="/settings/sync" />, b: <b /> },
     });
     const parts = children(out);
     expect(parts[0]).toBe("Ничего не нашлось. ");
     const link = node(parts[1]);
     expect(link.type).toBe("a");
-    expect(link.props.href).toBe("/admin/connections/rutony");
+    expect(link.props.href).toBe("/settings/sync");
     const inside = flat(link.props.children);
     expect(inside[0]).toBe("Открыть ");
     expect(node(inside[1]).type).toBe("b");
@@ -36,8 +35,8 @@ describe("Localized", () => {
 
   test("the code's text when the locale lacks the message", () => {
     const Localized = createLocalized(ru());
-    const out = Localized({ text: "Where the { $app } data is", args: { app: "RutonyChat" } });
-    expect(children(out)).toEqual(["Where the RutonyChat data is"]);
+    const out = Localized({ text: "Where the { $app } data is", args: { app: "Acme Notes" } });
+    expect(children(out)).toEqual(["Where the Acme Notes data is"]);
   });
 
   test("attributes go onto the one child, the value becomes its content", () => {

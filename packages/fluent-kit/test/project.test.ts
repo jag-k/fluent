@@ -45,8 +45,8 @@ export function render() {
 declare const source: "env" | "dev"; declare const code: string;
 export const ids = () => [t.byId(\`found-\${source}\`), t.has(\`found-\${code}\`)];
 `,
-  "src/locales/en/terms.ftl": "-brand = cheasy.chat\n",
-  "src/locales/ru/terms.ftl": "-brand = cheasy.chat\n",
+  "src/locales/en/terms.ftl": "-brand = Acme\n",
+  "src/locales/ru/terms.ftl": "-brand = Acme\n",
 };
 
 const config = defineConfig({

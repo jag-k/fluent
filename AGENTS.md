@@ -19,11 +19,6 @@ Three npm packages, released together with one version:
 | `packages/fluent-kit` → `@jag-k/fluent-kit`   | Tooling: the `l10n` CLI, the config (`defineConfig`), `/api`, bundler plugins. Node ≥ 22.18 or Bun. |
 | `packages/fluent-hono` → `@jag-k/fluent-hono` | `hono/jsx` binding. One package per framework binding (React, Vue… would follow this one).          |
 
-cheasy.chat (`~/code/cheasy.chat`) is the first user, not the owner: it
-consumes the built packages through workspace links. The direction, decisions
-and backlog live in its `.agents/plans/FLUENT.md`, not here. This repository
-holds code and user docs only.
-
 ## Commands
 
 ```sh
@@ -144,9 +139,10 @@ on a clean `main`, committed as `Release x.y.z`; merging it into `main`
 publishes through CI (`pnpm -r publish`, npm trusted publishing, versions
 already in the registry skipped). Details: `CONTRIBUTING.md`.
 
-## When cheasy.chat is affected
+## Trying a change in a project before a release
 
-It links `packages/*` as workspaces and uses the built `dist`: after
-changing an export, an option or the CLI, run `pnpm build` here, then
-`bun run check` in cheasy.chat, and update it in the same pass (its plan
-`.agents/plans/FLUENT.md` too).
+After changing an export, an option or the CLI, try it where the packages
+are used before releasing: `pnpm build`, then link the package into that
+project (`pnpm link <path>/packages/<name>`, or `bun link` in the package
+and `bun link @jag-k/<name>` there), run its checks and adapt it. Installing
+again returns it to the registry version.

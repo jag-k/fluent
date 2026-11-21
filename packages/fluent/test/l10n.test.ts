@@ -67,7 +67,7 @@ describe("ids", () => {
     const field = msg({ id: "font", msg: "Font", attributes: { hint: "Installed where { $app } runs", placeholder: "Font name" } });
     expect(field.msg).toBe("Font\n.hint = Installed where { $app } runs\n.placeholder = Font name");
     expect(t(field)).toBe("Font");
-    expect(l10n.format(field, { app: "OBS" })).toEqual({ value: "Font", attributes: { hint: "Installed where OBS runs", placeholder: "Font name" } });
+    expect(l10n.format(field, { app: "Inkwell" })).toEqual({ value: "Font", attributes: { hint: "Installed where Inkwell runs", placeholder: "Font name" } });
   });
 
   test("a message's attributes as its fields: t(font.hint), t(font[\"aria-label\"]); translated, else the code's text", () => {
@@ -75,10 +75,10 @@ describe("ids", () => {
     expect(font.hint.id).toBe("font.hint");
     const en = make();
     expect(en.t(font)).toBe("Font");
-    expect(en.t(font.hint, { app: "OBS" })).toBe("Installed where OBS runs");
+    expect(en.t(font.hint, { app: "Inkwell" })).toBe("Installed where Inkwell runs");
     expect(en.t(font["aria-label"])).toBe("Font name");
     const ru = make({ locale: "ru", resources: ["font = Шрифт\n    .hint = Установлен там, где { $app }"] });
-    expect(ru.t(font.hint, { app: "OBS" })).toBe("Установлен там, где OBS");
+    expect(ru.t(font.hint, { app: "Inkwell" })).toBe("Установлен там, где Inkwell");
     // Not translated: the code's English.
     expect(ru.t(font["aria-label"])).toBe("Font name");
     const generated = msg({ msg: "Size", attributes: { hint: "In pixels" } });
@@ -182,7 +182,7 @@ describe("plurals by locale", () => {
 
 describe("FTL text in the code", () => {
   const { t, l10n } = make({
-    resources: ["-brand = cheasy.chat", "other-msg = Other", "-section = { $case ->\n   *[nominative] Connections\n    [genitive] of Connections\n}"],
+    resources: ["-brand = Acme", "other-msg = Other", "-section = { $case ->\n   *[nominative] Connections\n    [genitive] of Connections\n}"],
   });
 
   test("blanks at the edges are dropped", () => {
@@ -207,7 +207,7 @@ describe("FTL text in the code", () => {
   });
 
   test("terms, terms with parameters, message references", () => {
-    expect(t("Made with { -brand }")).toBe("Made with cheasy.chat");
+    expect(t("Made with { -brand }")).toBe("Made with Acme");
     expect(t('Open { -section(case: "genitive") }')).toBe("Open of Connections");
     expect(t("See { other-msg }")).toBe("See Other");
   });
@@ -273,7 +273,7 @@ describe("markup: format to parts", () => {
 describe("runtime", () => {
   test("missing catalogue: the code's text", () => {
     const { t } = make({ locale: "ru" });
-    expect(t("Where the { $app } data is", { app: "RutonyChat" })).toBe("Where the RutonyChat data is");
+    expect(t("Where the { $app } data is", { app: "Acme Notes" })).toBe("Where the Acme Notes data is");
   });
 
   test("broken translation: error logged, the code's text", () => {

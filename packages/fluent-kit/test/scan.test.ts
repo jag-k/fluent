@@ -2,9 +2,9 @@ import { describe, expect, test } from "vitest";
 import { messageId } from "@jag-k/fluent";
 import { scanFile } from "../src/scan";
 
-const modules = { "@ui/lib/l10n": { t: ["t"], msg: ["msg"], Localized: ["Localized"] } };
+const modules = { "@app/l10n": { t: ["t"], msg: ["msg"], Localized: ["Localized"] } };
 const scan = (code: string) => scanFile("/repo/src/a.tsx", code, "/repo", modules);
-const head = 'import { Localized, msg, t } from "@ui/lib/l10n";\n';
+const head = 'import { Localized, msg, t } from "@app/l10n";\n';
 
 describe("extractor", () => {
   test("t with a literal, a descriptor; msg; Localized; places", () => {
@@ -29,10 +29,10 @@ describe("extractor", () => {
 
   test("attributes of a descriptor become the message's attribute lines; a non-literal one is an error", () => {
     const { found, problems } = scan(`${head}function A() {
-  t({ id: "font", msg: "Font", attributes: { hint: "Installed where OBS runs", "aria-label": "Font" } });
+  t({ id: "font", msg: "Font", attributes: { hint: "Installed where Inkwell runs", "aria-label": "Font" } });
   t({ id: "bad", msg: "Bad", attributes: { hint: someText } });
 }`);
-    expect(found.map((item) => [item.id, item.text])).toEqual([["font", "Font\n.hint = Installed where OBS runs\n.aria-label = Font"]]);
+    expect(found.map((item) => [item.id, item.text])).toEqual([["font", "Font\n.hint = Installed where Inkwell runs\n.aria-label = Font"]]);
     expect(problems.map((problem) => problem.message)).toEqual(["id, context, comment and attributes must be literals (no ids built at run time)"]);
   });
 
@@ -146,7 +146,7 @@ test("hardcoded text in the markup: JSX text and text attributes, not code/pre, 
 
 describe("types from the expression's shape (no TypeScript)", () => {
   test("wrappers, literals, dates, lengths, number and string calls, arithmetic, a choice of strings, as", () => {
-    const { found } = scan(`import { t } from "@ui/lib/l10n";
+    const { found } = scan(`import { t } from "@app/l10n";
 import { date as when, list, number } from "@jag-k/fluent";
 declare const items: string[]; declare const set: Set<number>; declare const x: unknown; declare const ok: boolean; declare const n: number;
 export const a = () => t("{ $a }{ $b }{ $c }{ $d }{ $e }{ $f }{ $g }{ $h }{ $i }{ $j }{ $k }{ $l }{ $m }{ $o }{ $p }{ $q }{ $r }{ $s }", {
@@ -184,7 +184,7 @@ export const unknown = () => t("{ $u }{ $v }{ $w }", { u: x, v: items, w: n + x 
   });
 
   test("wrappers only count when imported from @jag-k/fluent or a configured module", () => {
-    const { found } = scan(`import { t } from "@ui/lib/l10n";
+    const { found } = scan(`import { t } from "@app/l10n";
 const number = (x: unknown) => x;
 export const a = () => t("{ $a }", { a: number(1) });
 `);

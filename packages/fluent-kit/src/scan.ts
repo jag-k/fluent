@@ -339,8 +339,8 @@ function resolved(specifier: string, from: string): string | undefined {
 
 /**
  * The names a configured module gives, for an import: by its specifier as
- * written (`@ui/lib/l10n`), or by the file it leads to (`./l10n` inside
- * `src/ui/lib` is the same module).
+ * written (`@app/l10n`), or by the file it leads to (`./l10n` inside
+ * `src/app` is the same module).
  */
 function modulesOf(modules: Record<string, ModuleNames>, specifier: string, from: string): ModuleNames | undefined {
   if (modules[specifier]) return modules[specifier];

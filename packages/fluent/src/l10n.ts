@@ -35,7 +35,7 @@ export interface L10nOptions {
  * Texts in one language. Two bundles: the locale's catalogue first, then a
  * fallback in the source language (so English text follows English plural
  * rules) holding what `runtime.fallback` loads plus the code's texts.
- * `useIsolating` is off: bidi marks would reach plain text and OBS pages.
+ * `useIsolating` is off: bidi marks would reach plain text (logs, terminals, text fields).
  */
 /** A formatted text with the guarded `<` (kept out of the markup parser) back. */
 const unguard = (text: string) => text.replaceAll(LT, "<");
