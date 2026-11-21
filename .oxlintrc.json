@@ -1,0 +1,17 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "import", "node", "vitest"],
+  "categories": { "correctness": "error", "suspicious": "warn" },
+  "env": { "node": true, "es2024": true },
+  "ignorePatterns": ["**/dist/**"],
+  "rules": {
+    "vitest/valid-expect": ["error", { "maxArgs": 2 }],
+    "vitest/expect-expect": ["error", { "assertFunctionNames": ["expect", "expectExit"] }]
+  },
+  "overrides": [
+    {
+      "files": ["**/test/**", "tests/**"],
+      "rules": { "unicorn/consistent-function-scoping": "off" }
+    }
+  ]
+}

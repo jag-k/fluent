@@ -1,0 +1,57 @@
+{
+  "name": "@jag-k/fluent-hono",
+  "version": "0.1.0",
+  "description": "hono/jsx binding of @jag-k/fluent: Localized (elements inside a translated sentence, attributes onto an element) and a provider that switches the language in place.",
+  "keywords": [
+    "fluent",
+    "hono",
+    "i18n",
+    "jsx",
+    "l10n"
+  ],
+  "homepage": "https://github.com/jag-k/fluent/tree/main/packages/fluent-hono#readme",
+  "bugs": {
+    "url": "https://github.com/jag-k/fluent/issues"
+  },
+  "license": "MIT",
+  "author": "Jag_k <me@jagk.dev>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jag-k/fluent.git",
+    "directory": "packages/fluent-hono"
+  },
+  "files": [
+    "dist",
+    "src",
+    "skills",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "@jag-k/source": "./src/index.tsx",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@jag-k/fluent": "workspace:*"
+  },
+  "peerDependencies": {
+    "hono": "^4"
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  }
+}

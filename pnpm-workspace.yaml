@@ -1,0 +1,17 @@
+packages:
+  - packages/*
+
+# Releases: `pnpm change` records what changed (.changeset/*.md), `pnpm version -r` applies it (CONTRIBUTING.md).
+versioning:
+  # One version for every package: they are released together.
+  fixed:
+    - ["@jag-k/fluent", "@jag-k/fluent-kit", "@jag-k/fluent-hono"]
+  changelog:
+    # CHANGELOG.md committed in each package: readable on GitHub and reviewed in the release's pull request.
+    storage: repository
+
+# Install scripts of dependencies: none needed. esbuild takes its binary from an optional dependency,
+# lefthook's hooks are installed by our `prepare`.
+allowBuilds:
+  esbuild: false
+  lefthook: false

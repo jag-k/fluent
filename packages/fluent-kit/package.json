@@ -1,0 +1,125 @@
+{
+  "name": "@jag-k/fluent-kit",
+  "version": "0.1.0",
+  "description": "Tooling of @jag-k/fluent: the l10n CLI (extract the code's texts into FTL, type t.byId, check translations), its config, and plugins for Vite, Rollup, Rolldown, webpack, Rspack, esbuild and Bun.",
+  "keywords": [
+    "bun-plugin",
+    "cli",
+    "esbuild-plugin",
+    "extract",
+    "fluent",
+    "ftl",
+    "i18n",
+    "l10n",
+    "localization",
+    "rollup-plugin",
+    "unplugin",
+    "vite-plugin",
+    "webpack-plugin"
+  ],
+  "homepage": "https://github.com/jag-k/fluent/tree/main/packages/fluent-kit#readme",
+  "bugs": {
+    "url": "https://github.com/jag-k/fluent/issues"
+  },
+  "license": "MIT",
+  "author": "Jag_k <me@jagk.dev>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jag-k/fluent.git",
+    "directory": "packages/fluent-kit"
+  },
+  "bin": {
+    "l10n": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "src",
+    "skills",
+    "client.d.ts",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "@jag-k/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./api": {
+      "@jag-k/source": "./src/api.ts",
+      "types": "./dist/api.d.ts",
+      "import": "./dist/api.js"
+    },
+    "./unplugin": {
+      "@jag-k/source": "./src/unplugin.ts",
+      "types": "./dist/unplugin.d.ts",
+      "import": "./dist/unplugin.js"
+    },
+    "./vite": {
+      "@jag-k/source": "./src/vite.ts",
+      "types": "./dist/vite.d.ts",
+      "import": "./dist/vite.js"
+    },
+    "./rollup": {
+      "@jag-k/source": "./src/rollup.ts",
+      "types": "./dist/rollup.d.ts",
+      "import": "./dist/rollup.js"
+    },
+    "./rolldown": {
+      "@jag-k/source": "./src/rolldown.ts",
+      "types": "./dist/rolldown.d.ts",
+      "import": "./dist/rolldown.js"
+    },
+    "./webpack": {
+      "@jag-k/source": "./src/webpack.ts",
+      "types": "./dist/webpack.d.ts",
+      "import": "./dist/webpack.js"
+    },
+    "./rspack": {
+      "@jag-k/source": "./src/rspack.ts",
+      "types": "./dist/rspack.d.ts",
+      "import": "./dist/rspack.js"
+    },
+    "./esbuild": {
+      "@jag-k/source": "./src/esbuild.ts",
+      "types": "./dist/esbuild.d.ts",
+      "import": "./dist/esbuild.js"
+    },
+    "./bun": {
+      "@jag-k/source": "./src/bun.ts",
+      "types": "./dist/bun.d.ts",
+      "import": "./dist/bun.js"
+    },
+    "./client": {
+      "types": "./client.d.ts"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@fluent/syntax": "0.19.0",
+    "@jag-k/fluent": "workspace:*",
+    "oxc-parser": "^0.159.0",
+    "unplugin": "^3.7.0"
+  },
+  "peerDependencies": {
+    "typescript": "^7.0.2 || >=7.1.0-beta <8"
+  },
+  "peerDependenciesMeta": {
+    "typescript": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  }
+}

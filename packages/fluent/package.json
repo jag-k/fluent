@@ -1,0 +1,61 @@
+{
+  "name": "@jag-k/fluent",
+  "version": "0.1.0",
+  "description": "Fluent localization with the source text in the code: t(\"…\"), msg, t.byId over @fluent/bundle, the code's text as the fallback, formatted parts, Intl helpers, in-place language switching. Framework-agnostic.",
+  "keywords": [
+    "fluent",
+    "ftl",
+    "i18n",
+    "l10n",
+    "localization",
+    "translation"
+  ],
+  "homepage": "https://github.com/jag-k/fluent/tree/main/packages/fluent#readme",
+  "bugs": {
+    "url": "https://github.com/jag-k/fluent/issues"
+  },
+  "license": "MIT",
+  "author": "Jag_k <me@jagk.dev>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jag-k/fluent.git",
+    "directory": "packages/fluent"
+  },
+  "files": [
+    "dist",
+    "src",
+    "skills",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "@jag-k/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./layout": {
+      "@jag-k/source": "./src/layout.ts",
+      "types": "./dist/layout.d.ts",
+      "import": "./dist/layout.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@fluent/bundle": "0.19.1",
+    "@fluent/langneg": "0.7.0"
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  }
+}

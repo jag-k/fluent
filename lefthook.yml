@@ -1,0 +1,41 @@
+# Git hooks and the AI agent's check (https://lefthook.dev). `pnpm install` installs them
+# (`prepare`); the config is read again on every run. Personal overrides: lefthook-local.yml
+# (gitignored).
+
+# One after another: the fixers stage what they change (in parallel they'd race for git's index lock).
+pre-commit:
+  piped: true
+  jobs:
+    - name: format
+      glob: "*.{ts,tsx,js,mjs,cjs,mts,cts,json,jsonc,md,yml,yaml}"
+      run: pnpm exec oxfmt --no-error-on-unmatched-pattern {staged_files}
+      stage_fixed: true
+    - name: lint
+      glob: "*.{ts,tsx,js,mjs,cjs,mts,cts}"
+      run: pnpm exec oxlint --fix --deny-warnings {staged_files}
+      stage_fixed: true
+    - name: typecheck
+      glob: "*.{ts,tsx}"
+      run: pnpm typecheck
+
+pre-push:
+  jobs:
+    - name: check
+      run: pnpm check
+
+# Run by the Claude Code Stop hook (scripts/agent-check.ts, .claude/settings.json) over the
+# whole tree: what `pnpm check` does but the build, and the unit tests (fast).
+# Not lefthook's own `ai:` section: as of lefthook 2.2 it registers `lefthook run agent-check`, which
+# exits 1 on a failure (Claude Code blocks a stop only on exit 2: the agent never sees the errors),
+# ignores `stop_hook_active` (a check the agent can't fix would loop) and runs on an unchanged tree.
+agent-check:
+  parallel: true
+  jobs:
+    - name: format
+      run: pnpm exec oxfmt --check
+    - name: lint
+      run: pnpm exec oxlint --deny-warnings
+    - name: typecheck
+      run: pnpm typecheck
+    - name: test
+      run: pnpm test

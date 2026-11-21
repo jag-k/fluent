@@ -1,0 +1,3 @@
+{
+  "paths": ["./packages/fluent/skills", "./packages/fluent-kit/skills", "./packages/fluent-hono/skills"]
+}

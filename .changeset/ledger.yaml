@@ -1,0 +1,12 @@
+"@jag-k/fluent-hono@0.1.0":
+  dir: packages/fluent-hono
+  intents:
+    - fair-frogs-occur
+"@jag-k/fluent-kit@0.1.0":
+  dir: packages/fluent-kit
+  intents:
+    - fair-frogs-occur
+"@jag-k/fluent@0.1.0":
+  dir: packages/fluent
+  intents:
+    - fair-frogs-occur
