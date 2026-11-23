@@ -22,3 +22,7 @@
   dir: packages/fluent
   intents:
     - curvy-knives-travel
+"@jag-k/fluent@0.1.2":
+  dir: packages/fluent
+  intents:
+    - lazy-eagles-walk

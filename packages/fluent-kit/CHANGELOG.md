@@ -1,5 +1,12 @@
 # @jag-k/fluent-kit
 
+## 0.1.2
+
+### Patch Changes
+
+- Updated dependencies:
+  - @jag-k/fluent@0.1.2
+
 ## 0.1.1
 
 ### Patch Changes
