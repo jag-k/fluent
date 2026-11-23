@@ -68,10 +68,13 @@ export class L10n {
     for (const error of bundle.addResource(resource)) this.onError(where, error);
   }
 
-  /** Whether the locale's catalogue has the message (not a code text). */
+  /**
+   * Whether the locale's catalogue has the message. In the source locale the
+   * code's texts share that bundle, so a text the code compiled in doesn't count.
+   */
   has(id: string): boolean {
     const [base] = splitId(id);
-    return this.bundle.hasMessage(base) && !this.fromCode.has(base);
+    return this.bundle.hasMessage(base) && !(this.bundle === this.fallback && this.fromCode.has(base));
   }
 
   /**
@@ -93,18 +96,21 @@ export class L10n {
   /** The message's value (or attribute, `id.attr`). */
   formatValue(message: Message, args?: Args): string {
     const [id, attribute] = splitId(message.id);
-    const formatted = this.format(message, args);
+    // An attribute alone: only it is formatted, so the value's variables (not given here) can't fail it.
+    const formatted = this.format(message, args, attribute);
     return attribute === undefined ? formatted.value : (formatted.attributes[attribute] ?? id);
   }
 
-  /** Value and attributes. */
-  format(message: Message, args?: Args): Formatted {
+  /** Value and attributes; with `only`, just that attribute (the value is left empty). */
+  format(message: Message, args?: Args, only?: string): Formatted {
     const [id] = splitId(message.id);
     if (message.msg !== undefined) this.remember(id, message.msg);
-    const translated = this.has(id) ? this.render(this.bundle, id, args) : undefined;
+    // A translation without the attribute asked for: the source's attribute.
+    const translates = this.has(id) && (only === undefined || only in (this.bundle.getMessage(id)?.attributes ?? {}));
+    const translated = translates ? this.render(this.bundle, id, args, only) : undefined;
     if (translated && !translated.errors.length) return translated.formatted;
     if (translated) for (const error of translated.errors) this.onError(`${this.locale} ${id}`, error);
-    const source = this.fromSource(id, message.msg, args);
+    const source = this.fromSource(id, message.msg, args, only);
     if (source) {
       for (const error of source.errors) this.onError(`${this.sourceLocale} ${id}`, error);
       return source.formatted;
@@ -137,20 +143,24 @@ export class L10n {
   }
 
   /** The source language: what the fallback bundle has (terms, refined source), else the code's text compiled into it. */
-  private fromSource(id: string, text: string | undefined, args: Args | undefined): { formatted: Formatted; errors: Error[] } | undefined {
+  private fromSource(id: string, text: string | undefined, args: Args | undefined, only?: string): { formatted: Formatted; errors: Error[] } | undefined {
     if (text !== undefined && !this.fallback.hasMessage(id)) {
       this.add(this.fallback, messageSource(id, this.texts.get(id) ?? text), `${this.sourceLocale} code ${id}`);
       if (this.fallback.hasMessage(id)) this.fromCode.add(id);
     }
-    return this.render(this.fallback, id, args);
+    return this.render(this.fallback, id, args, only);
   }
 
-  private render(bundle: FluentBundle, id: string, args: Args | undefined): { formatted: Formatted; errors: Error[] } | undefined {
+  private render(bundle: FluentBundle, id: string, args: Args | undefined, only?: string): { formatted: Formatted; errors: Error[] } | undefined {
     const message = bundle.getMessage(id);
     if (!message) return undefined;
     const errors: Error[] = [];
-    const value = message.value ? bundle.formatPattern(message.value, args, errors) : "";
-    const attributes = Object.fromEntries(Object.entries(message.attributes).map(([name, pattern]) => [name, bundle.formatPattern(pattern, args, errors)]));
+    const value = message.value && only === undefined ? bundle.formatPattern(message.value, args, errors) : "";
+    const attributes = Object.fromEntries(
+      Object.entries(message.attributes)
+        .filter(([name]) => only === undefined || name === only)
+        .map(([name, pattern]) => [name, bundle.formatPattern(pattern, args, errors)]),
+    );
     return { formatted: { value, attributes }, errors };
   }
 }

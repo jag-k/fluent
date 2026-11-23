@@ -86,6 +86,18 @@ describe("ids", () => {
     expect(() => msg({ id: "x", msg: "X", attributes: { id: "no" } as never })).toThrow('attribute "id"');
   });
 
+  test("an attribute alone doesn't need the value's variables, and the translation stays in use", () => {
+    const { t, errors } = make({ locale: "ru", resources: ["time = Время { $id }\n    .placeholder = 5м"] });
+    const time = msg({ id: "time", msg: "Time of { $id }", attributes: { placeholder: "5m" } });
+    expect(t(time.placeholder)).toBe("5м");
+    expect(t(time, { id: "brb" })).toBe("Время brb");
+    // The code's text compiled into the fallback for another message doesn't hide this one's translation.
+    const other = msg({ id: "other", msg: "Other { $x }", attributes: { hint: "A hint" } });
+    expect(t(other.hint)).toBe("A hint");
+    expect(t(time, { id: "x" })).toBe("Время x");
+    expect(errors).toEqual([]);
+  });
+
   test("msg: defined ahead, translated where shown", () => {
     const label = msg("Bot commands");
     const explicit = msg({ id: "import-part-counters", msg: "Counters" });
