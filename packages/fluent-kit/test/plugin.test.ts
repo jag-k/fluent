@@ -1,10 +1,10 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { build as esbuild } from "esbuild";
 import { build as viteBuild, createServer } from "vite";
-import { afterEach, beforeEach, expect, test } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import fluentEsbuild from "../src/esbuild";
 import fluentVite from "../src/vite";
 import { write } from "./write";
@@ -129,8 +129,47 @@ test("vite dev server: a changed file is extracted again", async () => {
     const catalogue = await server.ssrLoadModule("virtual:fluent/app");
     expect(catalogue.locales).toEqual(["en", "ru"]);
     expect((await catalogue.loadCatalogue("ru")).resources.join()).toContain("Привет");
+    // A regional or differently written tag gets the catalogue's locale; an unknown one the source's.
+    expect([catalogue.localeFor("ru-RU"), catalogue.localeFor("RU_ru"), catalogue.localeFor("de-AT"), catalogue.localeFor("")]).toEqual([
+      "ru",
+      "ru",
+      "en",
+      "en",
+    ]);
+    expect((await catalogue.loadCatalogue("ru-RU")).locale).toBe("ru");
   } finally {
     await server.close();
+  }
+});
+
+test("vite dev server: a failed extraction is reported, the next change is extracted again", async () => {
+  const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  const server = await createServer({
+    root,
+    logLevel: "silent",
+    configFile: false,
+    plugins: [fluentVite({ types: false, write: true })],
+    server: { middlewareMode: true, ws: false },
+  });
+  const change = async (extra: string) => {
+    writeFileSync(join(root, "src/main.ts"), main(extra));
+    server.moduleGraph.invalidateAll();
+    await server.transformRequest("/src/main.ts");
+  };
+  try {
+    await server.pluginContainer.buildStart({});
+    await server.transformRequest("/src/main.ts");
+    // The catalogue can't be written: a folder in its place.
+    rmSync(join(root, "locales/en/app.ftl"));
+    mkdirSync(join(root, "locales/en/app.ftl"));
+    await change(', t({ id: "first", msg: "First" })');
+    await expect.poll(() => errors.mock.calls.length, { timeout: 5000 }).toBeGreaterThan(0);
+    rmSync(join(root, "locales/en/app.ftl"), { recursive: true });
+    await change(', t({ id: "second", msg: "Second" })');
+    await expect.poll(() => (existsSync(join(root, "locales/en/app.ftl")) ? source() : ""), { timeout: 5000 }).toContain("second = Second");
+  } finally {
+    await server.close();
+    errors.mockRestore();
   }
 });
 

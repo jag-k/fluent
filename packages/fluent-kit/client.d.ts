@@ -9,7 +9,9 @@ declare module "virtual:fluent/*" {
   export const sourceLocale: string;
   /** Every locale the catalogue has. */
   export const locales: readonly string[];
-  /** A locale's catalogue, as `l10nFrom` takes it (an unknown locale: the source locale's). */
+  /** The catalogue's locale for a requested one: itself, else without its last subtags (`ru-RU` → `ru`), else the source locale. */
+  export function localeFor(locale: string): string;
+  /** A locale's catalogue, as `l10nFrom` takes it (`localeFor`: `ru-RU` gets `ru`, an unknown locale the source locale's). */
   export function loadCatalogue(locale: string): Promise<LoadedCatalogue>;
   /** Each locale's lazily imported module. */
   const loaders: Readonly<Record<string, () => Promise<{ default: LoadedCatalogue }>>>;

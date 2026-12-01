@@ -26,6 +26,7 @@
 import type { LoadedCatalogue } from "@jag-k/fluent";
 import type { UnpluginFactory } from "unplugin";
 import { createProject } from "./api.js";
+import { logCaught } from "./log.js";
 import type { Project } from "./project.js";
 import type { Problem } from "./scan.js";
 
@@ -96,14 +97,16 @@ export const fluentPlugin: UnpluginFactory<FluentPluginOptions | undefined> = (o
   const refresh = () => {
     const files = [...changed];
     changed.clear();
-    running = running.then(async () => {
+    const run = running.then(async () => {
       const current = await open();
       if (files.length) await current.refreshTypes(files);
       const result = await current.extract(!write);
       print(result.problems);
       if (write && result.changed.length) console.log(`[fluent] written: ${result.changed.join(", ")}`);
     });
-    return running;
+    // The caller reports a failure (or fails the build); the queue goes on, so the next change runs again.
+    running = run.catch((error: unknown) => logCaught("fluent plugin", error, "debug"));
+    return run;
   };
 
   const schedule = (file: string) => {
@@ -126,9 +129,17 @@ export const fluentPlugin: UnpluginFactory<FluentPluginOptions | undefined> = (o
         `export const locales = ${JSON.stringify(catalogue.locales)};`,
         `const loaders = {\n${loaders.join(",\n")}\n};`,
         "export default loaders;",
-        "/** A locale's catalogue (an unknown locale: the source locale's). */",
+        "/** The catalogue's locale for a requested one: itself, else without its last subtags (`ru-RU` → `ru`), else the source locale. */",
+        "export function localeFor(locale) {",
+        '  for (let tag = String(locale ?? "").replaceAll("_", "-").toLowerCase(); tag; tag = tag.slice(0, Math.max(0, tag.lastIndexOf("-")))) {',
+        "    const found = locales.find((item) => item.toLowerCase() === tag);",
+        "    if (found) return found;",
+        "  }",
+        "  return sourceLocale;",
+        "}",
+        "/** A locale's catalogue (`localeFor`: `ru-RU` gets `ru`, an unknown locale the source locale's). */",
         "export function loadCatalogue(locale) {",
-        "  return (loaders[locale] ?? loaders[sourceLocale])().then((module) => module.default);",
+        "  return loaders[localeFor(locale)]().then((module) => module.default);",
         "}",
       ].join("\n");
     }

@@ -794,12 +794,15 @@ export class Project {
     const run = () => {
       const files = [...pending];
       pending.clear();
-      running = running.then(async () => {
-        const started = performance.now();
-        await this.refreshTypes(files);
-        const result = await this.extract();
-        onRun({ ...result, ms: performance.now() - started });
-      });
+      // A failed run (a file gone mid-save, a write refused) is reported; the next change runs again.
+      running = running
+        .then(async () => {
+          const started = performance.now();
+          await this.refreshTypes(files);
+          const result = await this.extract();
+          onRun({ ...result, ms: performance.now() - started });
+        })
+        .catch((error: unknown) => logCaught("extract --watch", error));
     };
     const watchers = [...dirs].map((dir) =>
       watch(existsSync(dir) ? dir : dirname(dir), { recursive: true }, (_event, name) => {

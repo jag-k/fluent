@@ -118,8 +118,10 @@ export default defineConfig(({ command }) => ({
   import { l10nFrom } from "@jag-k/fluent";
   import { loadCatalogue, locales, sourceLocale } from "virtual:fluent/app";
 
-  const l10n = l10nFrom(await loadCatalogue("ru"), { sourceLocale });
+  const l10n = l10nFrom(await loadCatalogue(navigator.language), { sourceLocale });
   ```
+
+  `loadCatalogue` takes any tag the browser or a user gives: `ru-RU` gets `ru` (`localeFor` says which), an unknown locale the source locale's.
 
 - **TypeScript stays open while the bundler watches** (a dev server, Rollup/Vite/webpack watch, an esbuild context): a rebuild re-types only the changed files, as `l10n extract -w` does. It is closed when the watcher, the server or the one-shot build ends.
 
