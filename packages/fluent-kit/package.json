@@ -108,7 +108,7 @@
   },
   "dependencies": {
     "@fluent/syntax": "0.19.0",
-    "@jag-k/fluent": "workspace:*",
+    "@jag-k/fluent": "workspace:^",
     "oxc-parser": "^0.159.0",
     "unplugin": "^3.7.0"
   },

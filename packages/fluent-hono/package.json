@@ -45,10 +45,11 @@
   "scripts": {
     "build": "tsc -p tsconfig.json"
   },
-  "dependencies": {
+  "devDependencies": {
     "@jag-k/fluent": "workspace:*"
   },
   "peerDependencies": {
+    "@jag-k/fluent": "workspace:^",
     "hono": "^4"
   },
   "engines": {

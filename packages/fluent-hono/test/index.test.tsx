@@ -33,6 +33,14 @@ describe("Localized", () => {
     expect(parts.slice(2).join("")).toBe(" <i>x</i>");
   });
 
+  test("an L10n from another copy of @jag-k/fluent (not this copy's class) works as one", () => {
+    const real = ru();
+    const foreign = { formatToParts: real.formatToParts.bind(real) } as unknown as L10n;
+    expect(foreign instanceof L10n).toBe(false);
+    const Localized = createLocalized(foreign);
+    expect(children(Localized({ id: "check", text: "Check" }))).toEqual(["Проверить"]);
+  });
+
   test("the code's text when the locale lacks the message", () => {
     const Localized = createLocalized(ru());
     const out = Localized({ text: "Where the { $app } data is", args: { app: "Acme Notes" } });

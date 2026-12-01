@@ -46,7 +46,7 @@ building the CLI.
 
 ## Changes and releases
 
-All packages share one version (`versioning.fixed` in `pnpm-workspace.yaml`); pnpm's own release tooling keeps it.
+Each package has its own version, bumped only when it changes; pnpm's own release tooling keeps them. `@jag-k/fluent-kit` depends on `@jag-k/fluent` by a range (`workspace:^`, published as `^x.y.z`) and `@jag-k/fluent-hono` takes it as a peer dependency (one copy in an app), so a patch of the runtime releases only the runtime. A bump that leaves such a range (a minor in 0.x) updates the range and releases the dependent too.
 
 1. **With a change users will notice**, record it in the same pull request:
 
@@ -59,11 +59,11 @@ All packages share one version (`versioning.fixed` in `pnpm-workspace.yaml`); pn
 2. **To release**, on a clean `main`:
 
    ```sh
-   pnpm version -r --dry-run   # the plan: every package to the same next version
+   pnpm version -r --dry-run   # the plan: which packages, to which version
    pnpm version -r             # applies it
    ```
 
-   This bumps every package to one version (the largest bump any intent asks for), prepends a section to each package's `CHANGELOG.md`, removes the consumed intents and records them in `.changeset/ledger.yaml`. Commit all of it as the release (`Release 0.2.0`) and merge it.
+   This bumps each package an intent names (and any whose range on it no longer fits), prepends a section to their `CHANGELOG.md`, removes the consumed intents and records them in `.changeset/ledger.yaml`. Commit all of it as the release (`Release @jag-k/fluent 0.2.2`, or `Release @jag-k/fluent 0.3.0, @jag-k/fluent-kit 0.3.0`) and merge it.
 
 3. **Merging into `main` publishes:** CI checks on Node 22.18 and 24, then `pnpm -r publish` sends the packages in dependency order through npm trusted publishing (OIDC, no tokens) and skips a version already in the registry, so a rerun after a partial failure publishes the rest. A prerelease version (`1.0.0-beta.1`) goes to the `next` dist-tag.
 

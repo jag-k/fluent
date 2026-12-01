@@ -1,5 +1,5 @@
 import type { Args, ArgsFor, FluentVariable, L10nState, Literal, Part, VarsOf } from "@jag-k/fluent";
-import { L10n, toMessage } from "@jag-k/fluent";
+import { type L10n, toMessage } from "@jag-k/fluent";
 import { type Child, cloneElement, createContext, isValidElement, useContext, useEffect, useState } from "hono/jsx/dom";
 
 /**
@@ -31,7 +31,8 @@ export type LocalizedProps<S extends string> = {
 
 type Source = L10n | L10nState | (() => L10n);
 
-const resolve = (source: Source): (() => L10n) => (typeof source === "function" ? source : source instanceof L10n ? () => source : () => source.current);
+// By shape, not `instanceof`: an `L10n` from another copy of `@jag-k/fluent` is still one (as `createTranslator` does).
+const resolve = (source: Source): (() => L10n) => (typeof source === "function" ? source : "current" in source ? () => source.current : () => source);
 
 /** `Localized` bound to a language source (the app exports it under the name its config gives the extractor). */
 export function createLocalized(source: Source) {

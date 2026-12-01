@@ -11,7 +11,7 @@ source language, its id is a hash of the text (or given), and the code's text
 is the fallback when a translation lacks it. Translations are FTL files that
 tooling keeps in step with the code.
 
-Three npm packages, released together with one version:
+Three npm packages, each released when it changes:
 
 | Package                                       | Role                                                                                                |
 | --------------------------------------------- | --------------------------------------------------------------------------------------------------- |
@@ -132,10 +132,13 @@ scripts/      build.ts, agent-check.ts
 
 ## Changes and releases
 
-`versioning.fixed` keeps the three packages on one version. A user-facing
-change gets `pnpm change` in the same commit or pull request (the summary is
-the changelog entry: what changed for users). A release is `pnpm version -r`
-on a clean `main`, committed as `Release x.y.z`; merging it into `main`
+Each package has its own version and is bumped only when it changed: the
+others depend on `@jag-k/fluent` by a range (`workspace:^`; a peer dependency
+of the Hono binding, so an app has one copy), so a patch of the runtime
+doesn't release them. A user-facing change gets `pnpm change` in the same
+commit or pull request (the summary is the changelog entry: what changed for
+users). A release is `pnpm version -r` on a clean `main`, committed as
+`Release <package> x.y.z, …` (the packages it bumps); merging it into `main`
 publishes through CI (`pnpm -r publish`, npm trusted publishing, versions
 already in the registry skipped). Details: `CONTRIBUTING.md`.
 

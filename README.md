@@ -1,12 +1,12 @@
 # Fluent for TypeScript
 
-[Fluent](https://projectfluent.org) localization with the source text in the code, plus tooling that extracts and checks it. Three packages, released together with one version:
+[Fluent](https://projectfluent.org) localization with the source text in the code, plus tooling that extracts and checks it. Three packages, each released when it changes:
 
 | Package                                      | What it is                                                                                                                                                                                                                                                                              |
 | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [`@jag-k/fluent`](packages/fluent)           | The runtime: `t`, `msg`, `t.byId`, formatting, `Intl` helpers, switching the language in place. `@jag-k/fluent/layout` describes where the catalogues are. Works in browsers, Node and Bun.                                                                                             |
 | [`@jag-k/fluent-kit`](packages/fluent-kit)   | The `l10n` CLI and its config (`defineConfig`): extract the code's texts into FTL, type `t.byId`, check translations. Plugins for Vite, Rollup, Rolldown, webpack, Rspack, esbuild and Bun do the same inside a build and serve the catalogues as modules. Runs on Node ≥ 22.18 or Bun. |
-| [`@jag-k/fluent-hono`](packages/fluent-hono) | The `hono/jsx` binding: `Localized` and a provider. Hono is a peer dependency.                                                                                                                                                                                                          |
+| [`@jag-k/fluent-hono`](packages/fluent-hono) | The `hono/jsx` binding: `Localized` and a provider. Hono and `@jag-k/fluent` are peer dependencies.                                                                                                                                                                                     |
 
 Under development: APIs may change before 1.0.
 
