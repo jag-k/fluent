@@ -1,5 +1,20 @@
 # @jag-k/fluent
 
+## 0.2.2
+
+### Patch Changes
+
+- 432b927: Report an attribute that neither the translation nor the source has.
+
+  - `t.byId("id.attr")` for such an attribute reports it through `onError` and shows the full `id.attr` instead of silently showing the message id.
+  - Errors about an attribute name it: `ru font.hint: …` instead of `ru font: …`.
+
+- 474504e: Check loaded catalogues instead of failing later.
+
+  - `fetchCatalogue` rejects with a clear error when the response isn't a catalogue; lists missing from it are empty.
+  - `l10nFrom` given something that isn't a catalogue (a broken inlined one) reports it through `onError` and shows the code's texts instead of throwing.
+  - The README describes how a translation falls back: per part, never a throw.
+
 ## 0.2.1
 
 ### Patch Changes
