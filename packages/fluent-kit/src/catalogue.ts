@@ -1,5 +1,6 @@
+import { t } from "./cli-l10n.js";
 import { messageSource, normalizeText, shortHash } from "@jag-k/fluent";
-import { ftl, lineAt, parse, referencesOf, serialize, splitComment } from "./ftl.js";
+import { ftl, invalidFtl, lineAt, parse, referencesOf, serialize, splitComment } from "./ftl.js";
 import type { Place, Problem } from "./scan.js";
 import { formatVarType, parseVarType, type VarType } from "./types.js";
 
@@ -23,8 +24,9 @@ export function codeMessage(id: string, text: string): ftl.Message | string {
   const resource = ftl.parse(messageSource(id, text), { withSpans: false });
   const [entry] = resource.body;
   if (entry instanceof ftl.Message && resource.body.length === 1) return entry;
-  if (entry instanceof ftl.Junk) return entry.annotations.map((annotation) => annotation.message).join("; ") || "invalid FTL";
-  return "the text isn't one FTL message (a line that starts a new entry?)";
+  if (entry instanceof ftl.Junk)
+    return entry.annotations.map((annotation) => annotation.message).join("; ") || t({ id: "catalogue-invalid-ftl", msg: "invalid FTL" });
+  return t({ id: "catalogue-single-message", msg: "the text isn't one FTL message (a line that starts a new entry?)" });
 }
 
 /** `@code`: what a change of the code's text is detected by (no lock file). */
@@ -63,7 +65,7 @@ export function updateSource(existing: string, messages: Map<string, Extracted>,
       problems.push({
         level: "error",
         where: `${where}:${lineAt(existing, entry.span?.start ?? 0)}`,
-        message: `invalid FTL: ${entry.annotations.map((annotation) => annotation.message).join("; ")}`,
+        message: invalidFtl(entry),
       });
       body.push(entry);
       continue;
@@ -79,7 +81,12 @@ export function updateSource(existing: string, messages: Map<string, Extracted>,
         problems.push({
           level: "warn",
           where: `${where}:${lineAt(existing, entry.span?.start ?? 0)}`,
-          message: `${entry.id.name}: no source gives it, dropped (a generated file belongs to its sources: write it in another file)`,
+          kind: "message in generated file",
+          entry: { path: where, id: entry.id.name },
+          message: t(
+            { id: "catalogue-dropped", msg: "{ $id }: no source gives it, dropped (a generated file belongs to its sources: write it in another file)" },
+            { id: entry.id.name },
+          ),
         });
       continue;
     }

@@ -1,3 +1,4 @@
+import { t } from "./cli-l10n.js";
 import { existsSync, mkdirSync, readFileSync, realpathSync, watch, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, relative, resolve } from "node:path";
 import { type LoadedCatalogue, normalizeText, withAttributes } from "@jag-k/fluent";
@@ -13,12 +14,14 @@ import {
   type SourceMessage,
 } from "./config.js";
 import { codeMessage, type Extracted, placeOf, syntacticVars, updateSource } from "./catalogue.js";
-import { type CatalogueFile, checkCatalogue, stampTranslation } from "./check.js";
+import { type CatalogueFile, checkCatalogue } from "./check.js";
 import { globFiles, matchGlob, resolveFrom } from "./files.js";
 import { ftl, lineAt, parse } from "./ftl.js";
 import { catalogueTypes } from "./generate.js";
 import { logCaught } from "./log.js";
+import { planPrune } from "./prune.js";
 import { type Found, type Problem, type ScanResult, scanFile } from "./scan.js";
+import { planStamps, syncTranslation, translationSources } from "./translations.js";
 import { classify, TypeOracle, type VarType } from "./types.js";
 import { checkUses, idsOfType, type ResolvedUse, type SourceCatalogue } from "./uses.js";
 
@@ -74,6 +77,10 @@ export class ConfigError extends Error {
   override name = "ConfigError";
 }
 
+export class StampError extends Error {
+  override name = "StampError";
+}
+
 /** The configs of `CONFIG_NAMES` present in `cwd`, in priority order. */
 export const configsIn = (cwd: string): string[] => CONFIG_NAMES.map((name) => resolve(cwd, name)).filter((path) => existsSync(path));
 
@@ -81,11 +88,14 @@ export const configsIn = (cwd: string): string[] => CONFIG_NAMES.map((name) => r
 export function findConfig(cwd: string, explicit?: string): string {
   if (explicit !== undefined) {
     const path = resolve(cwd, explicit);
-    if (!existsSync(path)) throw new ConfigError(`config not found: ${path}`);
+    if (!existsSync(path)) throw new ConfigError(t({ id: "cli-config-not-found", msg: "config not found: { $path }" }, { path }));
     return path;
   }
   const [first] = configsIn(cwd);
-  if (!first) throw new ConfigError(`no config in ${cwd}: create ${CONFIG_NAMES.join(", ")} or pass --config <path>`);
+  if (!first)
+    throw new ConfigError(
+      t({ id: "cli-config-missing", msg: "no config in { $cwd }: create { $names } or pass --config <path>" }, { cwd, names: CONFIG_NAMES.join(", ") }),
+    );
   return first;
 }
 
@@ -129,11 +139,19 @@ export class Project {
     try {
       module = (await import(path)) as { default?: unknown };
     } catch (error) {
-      throw new ConfigError(`cannot load ${path}: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
+      throw new ConfigError(
+        t({ id: "cli-config-load", msg: "cannot load { $path }: { $detail }" }, { path, detail: error instanceof Error ? error.message : String(error) }),
+        { cause: error },
+      );
     }
     const value = module.default;
     if (!value || typeof value !== "object" || typeof (value as L10nConfig).sourceLocale !== "string" || !(value as L10nConfig).catalogues)
-      throw new ConfigError(`${path}: the default export must be a config (defineConfig({ sourceLocale, locales, catalogues }))`);
+      throw new ConfigError(
+        t(
+          { id: "cli-config-default", msg: '{ $path }: the default export must be a config (defineConfig({ "{" } sourceLocale, locales, catalogues { "}" }))' },
+          { path },
+        ),
+      );
     return new Project(value as L10nConfig, dirname(path), options);
   }
 
@@ -363,8 +381,11 @@ export class Project {
           level: "error",
           where,
           message: item.explicit
-            ? `${item.id}: one id, two texts (the other at ${placeOf(known)})`
-            : `${item.id}: hash collision with a different text at ${placeOf(known)}: give one of them an explicit id`,
+            ? t({ id: "cli-conflicting-id", msg: "{ $id }: one id, two texts (the other at { $other })" }, { id: item.id, other: placeOf(known) })
+            : t(
+                { id: "cli-hash-collision", msg: "{ $id }: hash collision with a different text at { $other }: give one of them an explicit id" },
+                { id: item.id, other: placeOf(known) },
+              ),
         });
         return;
       }
@@ -374,7 +395,15 @@ export class Project {
         const before = known.vars.get(name);
         if (!before || before.kind === "unknown") known.vars.set(name, type);
         else if (type.kind !== "unknown" && JSON.stringify(before) !== JSON.stringify(type))
-          problems.push({ level: "warn", where, message: `${item.id}: $${name} has another type than at ${placeOf(known)}` });
+          problems.push({
+            level: "warn",
+            where,
+            kind: "conflicting variable types",
+            message: t(
+              { id: "cli-conflicting-types", msg: "{ $id }: ${ $name } has another type than at { $other }" },
+              { id: item.id, name, other: placeOf(known) },
+            ),
+          });
       }
     };
     for (const unit of file.codes) {
@@ -391,7 +420,11 @@ export class Project {
               problems.push({
                 level,
                 where: `${relative(this.root, path)}:${item.line}`,
-                message: `hardcoded text “${item.text}”: show it through t() (or list it in code({ allow }) if it's a name)`,
+                kind: "hardcoded text",
+                message: t(
+                  { id: "cli-hardcoded", msg: 'hardcoded text “{ $text }”: show it through t() (or list it in code({ "{" } allow { "}" }) if it\'s a name)' },
+                  { text: item.text },
+                ),
               });
       }
       const types = await this.typesOf(unit, found, problems);
@@ -414,7 +447,10 @@ export class Project {
         problems.push({
           level: "error",
           where: file.path,
-          message: `the ${source.kind} source failed: ${error instanceof Error ? error.message : String(error)}`,
+          message: t(
+            { id: "cli-source-error", msg: "the { $kind } source failed: { $detail }" },
+            { kind: source.kind, detail: error instanceof Error ? error.message : String(error) },
+          ),
         });
         continue;
       }
@@ -449,14 +485,21 @@ export class Project {
             problems.push({
               level: "error",
               where: `${file}:${item.place.line}`,
-              message: `${item.id}: $${arg.name} is ${text}: pass a number, a Date, a string (or wrap: number(x), date(x))`,
+              message: t(
+                { id: "cli-variable-type", msg: "{ $id }: ${ $name } is { $type }: pass a number, a Date, a string (or wrap: number(x), date(x))" },
+                { id: item.id, name: arg.name, type: text },
+              ),
             });
           // TypeScript's answer first; without it (or where it has none), what the expression's shape says.
           vars.set(arg.name, type ?? arg.guess ?? textVars.get(arg.name) ?? { kind: "unknown" });
         }
         for (const [name, type] of textVars) {
           if (item.passed && !vars.has(name))
-            problems.push({ level: "error", where: `${file}:${item.place.line}`, message: `${item.id}: the text uses $${name}, the call doesn't pass it` });
+            problems.push({
+              level: "error",
+              where: `${file}:${item.place.line}`,
+              message: t({ id: "cli-call-variable", msg: "{ $id }: the text uses ${ $name }, the call doesn't pass it" }, { id: item.id, name }),
+            });
           if (!vars.has(name)) vars.set(name, type);
         }
         out.set(item, vars);
@@ -482,13 +525,16 @@ export class Project {
     return printed;
   }
 
-  /** `l10n extract`: the generated files and the outputs; with `check`, nothing is written and a difference is an error. */
+  /** `l10n extract`: the generated files, translation comments and outputs; with `check`, report differences. */
   async extract(check = false): Promise<{ problems: Problem[]; changed: string[] }> {
-    const { problems, changed } = await this.run(check);
+    const { problems, changed } = await this.run(check, true);
     return { problems, changed };
   }
 
-  private async run(check: boolean): Promise<{
+  private async run(
+    check: boolean,
+    sync = false,
+  ): Promise<{
     problems: Problem[];
     changed: string[];
     uses: ResolvedUse[];
@@ -499,38 +545,68 @@ export class Project {
     const changed: string[] = [];
     const extractedBy = new Map<string, Map<string, Extracted>>();
     const { uses, strings } = await this.idUses();
+    const sourcePaths = new Set(
+      sync
+        ? this.catalogues.flatMap((catalogue) =>
+            [...this.catalogueFiles(catalogue, catalogue.sourceLocale), ...catalogue.generated].map(({ path }) => resolve(this.root, path)),
+          )
+        : [],
+    );
     const emit = (path: string, text: string) => {
       const absolute = resolve(this.root, path);
       if (read(absolute) === text) return;
       changed.push(path);
-      if (check) problems.push({ level: "error", where: path, message: "out of date: run `l10n extract`" });
+      if (check) problems.push({ level: "error", where: path, message: t({ id: "cli-out-of-date", msg: "out of date: run `l10n extract`" }) });
       else writeIfChanged(absolute, text);
     };
     for (const catalogue of this.catalogues) {
       const all = new Map<string, Extracted>();
-      const written = new Map<string, string>();
-      const sourcePaths = new Set(this.catalogueFiles(catalogue, catalogue.sourceLocale).map((file) => resolve(this.root, file.path)));
+      const written = new Map<string, CatalogueFile>();
+      const before = this.catalogueFiles(catalogue, catalogue.sourceLocale);
+      const paths = new Set(before.map((file) => resolve(this.root, file.path)));
       const patterns = pathsOf(catalogue.config.files, catalogue.sourceLocale);
       for (const file of catalogue.generated) {
-        const inFiles = sourcePaths.has(resolve(this.root, file.path)) || patterns.some((pattern) => matchGlob(pattern, file.path) || pattern === file.path);
+        const inFiles = paths.has(resolve(this.root, file.path)) || patterns.some((pattern) => matchGlob(pattern, file.path) || pattern === file.path);
         if (!inFiles)
           problems.push({
             level: "error",
             where: `${catalogue.name}: generate`,
-            message: `${file.path} isn't one of the catalogue's files in ${catalogue.sourceLocale} (${patterns.join(", ")})`,
+            message: t(
+              { id: "cli-generated-path", msg: "{ $path } isn't one of the catalogue's files in { $locale } ({ $patterns })" },
+              { path: file.path, locale: catalogue.sourceLocale, patterns: patterns.join(", ") },
+            ),
           });
         const extracted = await this.extracted(catalogue, file, problems);
         for (const [id, item] of extracted) all.set(id, item);
         const text = updateSource(read(resolve(this.root, file.path)) ?? "", extracted, file.path, problems);
-        emit(file.path, text);
-        written.set(resolve(this.root, file.path), text);
+        written.set(resolve(this.root, file.path), { path: file.path, text });
       }
       extractedBy.set(catalogue.name, all);
-      const source = this.catalogueFiles(catalogue, catalogue.sourceLocale).map((file) => ({
-        path: file.path,
-        text: written.get(resolve(this.root, file.path)) ?? file.text,
-      }));
-      for (const [path, text] of written) if (!sourcePaths.has(path)) source.push({ path: relative(this.root, path), text });
+      const withGenerated = (files: CatalogueFile[]) => {
+        const present = new Set<string>();
+        const source = files.map((file) => {
+          const path = resolve(this.root, file.path);
+          present.add(path);
+          return { path: file.path, text: written.get(path)?.text ?? file.text };
+        });
+        for (const [path, file] of written) if (!present.has(path)) source.push({ ...file, path: relative(this.root, path) });
+        return source;
+      };
+      if (sync) {
+        const sources = translationSources(withGenerated(before).map((file) => file.text));
+        const previous = translationSources(before.map((file) => file.text));
+        // Write review markers while the previous source is still available for unstamped translations.
+        for (const locale of catalogue.locales) {
+          if (locale === catalogue.sourceLocale) continue;
+          for (const file of this.catalogueFiles(catalogue, locale)) {
+            const path = resolve(this.root, file.path);
+            if (sourcePaths.has(path) || this.isWritten(path) || !existsSync(path)) continue;
+            emit(file.path, syncTranslation(sources, previous, file.text, catalogue.sourceLocale));
+          }
+        }
+      }
+      for (const file of written.values()) emit(file.path, file.text);
+      const source = withGenerated(check || !written.size ? before : this.catalogueFiles(catalogue, catalogue.sourceLocale));
       for (const output of catalogue.config.outputs ?? []) {
         if (output.kind === "types") {
           // The `.d.ts` is a build output (not committed): written even by a check, never a problem.
@@ -578,14 +654,18 @@ export class Project {
     }
   }
 
+  private sourceCatalogues(): SourceCatalogue[] {
+    return this.catalogues.map((catalogue) => ({
+      name: catalogue.name,
+      unused: catalogue.config.check?.unused,
+      files: this.catalogueFiles(catalogue, catalogue.sourceLocale).map((file) => ({ ...file, byHand: !this.isGenerated(catalogue, file.path) })),
+    }));
+  }
+
   /** `l10n check`: the generated files up to date, then every catalogue and translation, then the plugins' rules. */
   async check(): Promise<Problem[]> {
     const { problems, uses, strings, extracted } = await this.run(true);
-    const sources: SourceCatalogue[] = this.catalogues.map((catalogue) => ({
-      name: catalogue.name,
-      files: this.catalogueFiles(catalogue, catalogue.sourceLocale).map((file) => ({ ...file, byHand: !this.isGenerated(catalogue, file.path) })),
-    }));
-    problems.push(...checkUses(sources, uses, strings, this.config.check));
+    problems.push(...checkUses(this.sourceCatalogues(), uses, strings, this.config.check));
     for (const catalogue of this.catalogues) {
       const source = catalogue.sourceLocale;
       problems.push(
@@ -625,12 +705,15 @@ export class Project {
             [...items.values()].filter((item) => !item.generated).map((item) => ({ id: item.id, where: placeOf(item) })),
           ),
         });
-        problems.push(...found.map((problem) => ({ ...problem, message: `[${plugin.name}] ${problem.message}` })));
+        problems.push(...found.map((problem) => ({ ...problem, kind: `plugin ${plugin.name}`, message: `[${plugin.name}] ${problem.message}` })));
       } catch (error) {
         problems.push({
           level: "error",
           where: "l10n.config.ts",
-          message: `plugin ${plugin.name} failed: ${error instanceof Error ? error.message : String(error)}`,
+          message: t(
+            { id: "cli-plugin-error", msg: "plugin { $plugin } failed: { $detail }" },
+            { plugin: plugin.name, detail: error instanceof Error ? error.message : String(error) },
+          ),
         });
       }
     }
@@ -638,20 +721,63 @@ export class Project {
   }
 
   /** `l10n stamp <locale>`: marks that locale's translations as made from the current source. */
-  stamp(locale: string): string[] {
-    const written: string[] = [];
+  stamp(locale: string, options: { ids?: readonly string[]; beforeWrite?: (count: number) => void } = {}): string[] {
+    const ids = options.ids?.length ? new Set(options.ids) : undefined;
+    const found = new Set<string>();
+    const edits = new Map<string, string>();
+    let count = 0;
     for (const catalogue of this.catalogues) {
       if (locale === catalogue.sourceLocale) continue;
       const source = this.catalogueFiles(catalogue, catalogue.sourceLocale)
         .map((file) => file.text)
-        .join("\n");
+        .join("\n\n");
       if (!source) continue;
       for (const file of this.catalogueFiles(catalogue, locale)) {
         const path = resolve(this.root, file.path);
-        if (writeIfChanged(path, stampTranslation(source, file.text, catalogue.sourceLocale))) written.push(relative(this.root, path));
+        const previous = edits.get(path) ?? file.text;
+        const result = planStamps(source, previous, catalogue.sourceLocale, ids);
+        for (const id of result.found) found.add(id);
+        if (result.text !== previous) edits.set(path, result.text);
+        count += result.count;
       }
     }
+    const unknown = ids ? [...ids].filter((id) => !found.has(id)) : [];
+    if (unknown.length)
+      throw new StampError(
+        t({ id: "cli-stamp-unknown", msg: "no translation with a source in { $locale } for: { $ids }" }, { locale, ids: unknown.join(", ") }),
+      );
+    options.beforeWrite?.(count);
+    const written: string[] = [];
+    for (const [path, text] of edits) if (writeIfChanged(path, text)) written.push(relative(this.root, path));
     return written;
+  }
+
+  /** `l10n prune`: remove unused source messages and obsolete translations. */
+  async prune(dryRun = false): Promise<Array<{ path: string; unused: string[]; obsolete: string[] }>> {
+    const sources = this.sourceCatalogues();
+    const levels = this.config.check;
+    const unused = sources.some((source) => (source.unused ?? levels.unused) !== "off" && source.files.some((file) => file.byHand))
+      ? await this.idUses().then(({ uses, strings }) => checkUses(sources, uses, strings, levels))
+      : [];
+    const edits = planPrune(
+      this.root,
+      sources.map((source, index) => {
+        const catalogue = this.catalogues[index]!;
+        return {
+          source: source.files,
+          unused: (source.unused ?? levels.unused) !== "off",
+          translations: catalogue.locales.filter((locale) => locale !== catalogue.sourceLocale).map((locale) => this.catalogueFiles(catalogue, locale)),
+        };
+      }),
+      unused.flatMap((problem) => (problem.kind === "unused" && problem.entry ? [problem.entry] : [])),
+      (path) => !this.isWritten(path) && existsSync(path),
+    );
+    const removed = [];
+    for (const { path, text, ...ids } of edits) {
+      if (!dryRun) writeIfChanged(path, text);
+      removed.push({ path: relative(this.root, path), ...ids });
+    }
+    return removed;
   }
 
   /** `l10n extract --watch`: re-extracts on a source change (TS kept open; changed files re-read). */

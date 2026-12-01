@@ -47,11 +47,12 @@ afterAll(async () => {
   rmSync(root, { recursive: true, force: true });
 });
 
-test("extract writes the source file and types every source file", async () => {
+test("extract writes the source file, refreshes translation context, and types every source file", async () => {
   const { changed, problems } = await project.extract();
   expect(problems).toEqual([]);
-  expect(changed.toSorted()).toEqual(["loc/en/ui/code.ftl", "loc/ui.d.ts"]);
+  expect(changed.toSorted()).toEqual(["loc/en/ui/code.ftl", "loc/ru/ui/code.ftl", "loc/ui.d.ts"]);
   expect(readFileSync(join(root, "loc/en/ui/code.ftl"), "utf8")).toContain("save = Save");
+  expect(readFileSync(join(root, "loc/ru/ui/code.ftl"), "utf8")).toBe("# @used: src/page.ts:2\nsave = Сохранить\n");
   const dts = readFileSync(join(root, "loc/ui.d.ts"), "utf8");
   expect(dts).toContain('"save": Record<never, never>;');
   expect(dts).toContain('"outcome-a": Record<never, never>;');

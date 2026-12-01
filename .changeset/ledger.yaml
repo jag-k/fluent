@@ -14,6 +14,10 @@
   dir: packages/fluent-kit
   intents:
     - curvy-knives-travel
+"@jag-k/fluent-kit@0.2.0":
+  dir: packages/fluent-kit
+  intents:
+    - wicked-turtles-marry
 "@jag-k/fluent@0.1.0":
   dir: packages/fluent
   intents:

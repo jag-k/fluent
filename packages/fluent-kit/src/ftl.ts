@@ -1,3 +1,4 @@
+import { t } from "./cli-l10n.js";
 import * as ftl from "@fluent/syntax";
 import { normalizeText } from "@jag-k/fluent";
 
@@ -113,6 +114,17 @@ export const serialize = (resource: ftl.Resource): string =>
 
 export const entryId = (entry: ftl.Message | ftl.Term): string => (entry instanceof ftl.Term ? `-${entry.id.name}` : entry.id.name);
 
+/** Splice edits in parser order, leaving the rest of the catalogue as written. */
+export function editFtl(text: string, edits: readonly { start: number; end: number; text: string }[]): string {
+  let cursor = 0;
+  const chunks: string[] = [];
+  for (const edit of edits) {
+    chunks.push(text.slice(cursor, edit.start), edit.text);
+    cursor = edit.end;
+  }
+  return chunks.join("") + text.slice(cursor);
+}
+
 /** 1-based line of an offset. */
 export function lineAt(text: string, offset: number): number {
   let line = 1;
@@ -121,3 +133,7 @@ export function lineAt(text: string, offset: number): number {
 }
 
 export { ftl };
+
+export function invalidFtl(entry: ftl.Junk): string {
+  return t({ id: "check-invalid-ftl", msg: "invalid FTL: { $detail }" }, { detail: entry.annotations.map((annotation) => annotation.message).join("; ") });
+}

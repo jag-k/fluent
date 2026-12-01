@@ -82,7 +82,7 @@ test("check: a duplicate id across files, a translation's missing messages, unst
   const problems = (await project.check()).map((problem) => `${problem.level} ${problem.where} ${problem.message}`);
   expect(problems).toContain("error loc/ru/ids/common.ftl:2 admin__save: also defined at loc/ru/ids/admin.ftl:1 (that one is used)");
   expect(problems).toContain("warn loc/en/ids/*.ftl common__close: missing");
-  expect(problems.some((line) => line.includes("admin__save: not stamped (run `l10n stamp en`"))).toBe(true);
+  expect(problems.some((line) => line.includes("admin__save: not stamped (run `l10n stamp en admin__save`"))).toBe(true);
 });
 
 test("check: the source against the code: ids it lacks, ids not literal, messages nothing uses", async () => {

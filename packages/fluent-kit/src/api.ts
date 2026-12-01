@@ -30,6 +30,6 @@ export { codeHash, type Extracted, updateSource } from "./catalogue.js";
 export { type CatalogueTexts, checkCatalogue, stampTranslation } from "./check.js";
 export { isCodeSource, resolveConfig } from "./config.js";
 export { catalogueTypes } from "./generate.js";
-export { CONFIG_NAMES, ConfigError, configsIn, type ExtractOptions, findConfig, Project } from "./project.js";
+export { CONFIG_NAMES, ConfigError, configsIn, type ExtractOptions, findConfig, Project, StampError } from "./project.js";
 export { type Found, type Problem, scanFile } from "./scan.js";
 export { classify, TypeOracle, type VarType } from "./types.js";

@@ -30,6 +30,16 @@ pnpm test:packages   # the packed packages, installed in fresh projects
 - `pnpm test`: the unit tests (Vitest), among them the bundler plugin built with Vite, esbuild and Bun (when installed) on a small project, and a Vite dev server re-extracting a changed file.
 - `pnpm test:packages`: packs every package and installs each with npm into its own project outside the repository, with only what it needs beside it, then runs the READMEs' quickstarts: the runtime under Node; the CLI on a TypeScript project (extract, the generated `.d.ts` typing `t.byId`, check, stamp, the Vite plugin and `/client` types) and on plain JavaScript without TypeScript, and under Bun; the Hono binding; pnpm linking the agent skills.
 
+The CLI uses its own Fluent toolchain. After editing a CLI message, run
+`pnpm build` and `pnpm l10n extract`. This updates
+`packages/fluent-kit/locales/en.ftl` with variable types from TypeScript.
+Extraction also updates the translator's notes, variable types and code
+locations for existing entries in `ru.ftl` and marks translations for review
+when their source text changes. Use the source groups when adding entries.
+Review the marked messages and stamp the reviewed ids with
+`pnpm l10n stamp ru <id…>`. `pnpm check` checks these catalogues after
+building the CLI.
+
 ## Style
 
 `pnpm format` (Oxfmt), `pnpm lint` (Oxlint; warnings fail). Comments say why, not what.

@@ -1,5 +1,9 @@
 # @jag-k/fluent
 
+## 0.2.0
+
+- Release the runtime at the same version as the updated Fluent CLI and Hono binding.
+
 ## 0.1.2
 
 ### Patch Changes

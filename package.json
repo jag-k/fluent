@@ -4,13 +4,14 @@
   "type": "module",
   "scripts": {
     "build": "node scripts/build.ts",
+    "l10n": "node packages/fluent-kit/dist/cli.js",
     "typecheck": "tsc -p tsconfig.json",
     "lint": "oxlint --deny-warnings",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "test": "vitest run",
     "test:packages": "pnpm build && vitest run --config tests/vitest.config.ts",
-    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm build && pnpm test",
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm build && pnpm l10n check && pnpm test",
     "prepare": "lefthook install"
   },
   "devDependencies": {

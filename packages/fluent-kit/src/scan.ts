@@ -1,3 +1,4 @@
+import { t } from "./cli-l10n.js";
 import { dirname, relative } from "node:path";
 import { messageId, withAttributes } from "@jag-k/fluent";
 import { parseSync } from "oxc-parser";
@@ -26,6 +27,10 @@ export interface Problem {
   level: "error" | "warn";
   where: string;
   message: string;
+  /** Stable label for the CLI's warning summary. */
+  kind?: string | undefined;
+  /** FTL entry that determines whether a warning is shown by `check --changed`. */
+  entry?: { path: string; id: string } | undefined;
 }
 
 /** A variable the call passes, with the span of its value (the TS API types it). */
@@ -355,7 +360,8 @@ export function scanFile(path: string, code: string, root: string, modules: Reco
   const file = relative(root, path);
   const problems: Problem[] = [];
   const { program, comments, errors } = parseSync(path, code);
-  for (const error of errors) problems.push({ level: "error", where: file, message: `parse: ${error.message}` });
+  for (const error of errors)
+    problems.push({ level: "error", where: file, message: t({ id: "scan-parse", msg: "parse: { $detail }" }, { detail: error.message }) });
   const lineOf = lineIndex(code);
   const notes = new Map<number, string[]>();
   for (const comment of comments) {
@@ -435,7 +441,11 @@ export function scanFile(path: string, code: string, root: string, modules: Reco
         problems.push({
           level: "warn",
           where: where(node),
-          message: "t() at module level won't follow a language switch: call it during render (msg() defines a text ahead)",
+          kind: "t() at module level",
+          message: t({
+            id: "scan-module-level",
+            msg: "t() at module level won't follow a language switch: call it during render (msg() defines a text ahead)",
+          }),
         });
       const [first, second] = node.arguments as Node[];
       if (!first) return;
@@ -458,7 +468,7 @@ export function scanFile(path: string, code: string, root: string, modules: Reco
             problems.push({
               level: "error",
               where: where(node),
-              message: "id, context, comment and attributes must be literals (no ids built at run time)",
+              message: t({ id: "scan-descriptor-literals", msg: "id, context, comment and attributes must be literals (no ids built at run time)" }),
             });
             return;
           }
@@ -467,7 +477,7 @@ export function scanFile(path: string, code: string, root: string, modules: Reco
               problems.push({
                 level: "error",
                 where: where(node),
-                message: "a text that isn't a literal needs an explicit id (its text must be in the source catalogue)",
+                message: t({ id: "scan-text-explicit-id", msg: "a text that isn't a literal needs an explicit id (its text must be in the source catalogue)" }),
               });
             return; // treated as byId: the catalogue must have it
           }
@@ -478,7 +488,7 @@ export function scanFile(path: string, code: string, root: string, modules: Reco
           problems.push({
             level: "error",
             where: where(node),
-            message: "the text must be a literal (no ids built at run time): use msg() maps or t.byId for ids from data",
+            message: t({ id: "scan-literal-text", msg: "the text must be a literal (no ids built at run time): use msg() maps or t.byId for ids from data" }),
           });
         // t(message): a message defined ahead with msg(); nothing to extract here.
       };
@@ -493,7 +503,11 @@ export function scanFile(path: string, code: string, root: string, modules: Reco
       const literal = (key: string) => (attributes.has(key) ? stringOf(attributes.get(key)) : undefined);
       for (const key of ["text", "id", "context", "comment"])
         if (attributes.has(key) && literal(key) === undefined)
-          return problems.push({ level: "error", where: where(node), message: `<Localized ${key}> must be a literal` });
+          return problems.push({
+            level: "error",
+            where: where(node),
+            message: t({ id: "scan-localized-literal", msg: "<Localized { $key }> must be a literal" }, { key }),
+          });
       add(
         node,
         "Localized",
@@ -508,7 +522,11 @@ export function scanFile(path: string, code: string, root: string, modules: Reco
       problems.push({
         level: "warn",
         where: where(use),
-        message: `${use.name as string} not called directly (aliased or passed around): the extractor can't see its texts`,
+        kind: "translator used indirectly",
+        message: t(
+          { id: "scan-indirect-call", msg: "{ $name } not called directly (aliased or passed around): the extractor can't see its texts" },
+          { name: use.name as string },
+        ),
       });
   return { found, problems, uses, strings, templates, hardcoded };
 }

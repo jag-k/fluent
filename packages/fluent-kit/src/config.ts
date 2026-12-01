@@ -118,9 +118,13 @@ export interface CatalogueConfig<L extends string = string> extends CatalogueLay
    */
   generate?: Readonly<Record<string, readonly Source[]>> | undefined;
   outputs?: readonly Output[] | undefined;
+  /** Overrides the project's unused-message check for this catalogue. */
+  check?: Pick<CheckLevels, "unused"> | undefined;
 }
 
 export interface CheckLevels {
+  /** CLI warning output (default: "verbose"). */
+  output?: "summary" | "verbose" | undefined;
   /** A locale lacks a message. */
   missing?: Level | undefined;
   /** A locale lacks a message whose source needs more than the code's text (terms, a refinement). */
@@ -173,6 +177,7 @@ export function resolveConfig(config: L10nConfig) {
   return {
     ...config,
     check: {
+      output: config.check?.output ?? "verbose",
       missing: config.check?.missing ?? "error",
       fallback: config.check?.fallback ?? "warn",
       todo: config.check?.todo ?? "warn",
@@ -180,7 +185,7 @@ export function resolveConfig(config: L10nConfig) {
       source: config.check?.source ?? "error",
       unused: config.check?.unused ?? "warn",
       hardcoded: config.check?.hardcoded ?? "warn",
-    } satisfies Record<string, Level>,
+    } satisfies Required<{ [Key in keyof CheckLevels]: NonNullable<CheckLevels[Key]> }>,
     runtime: runtimeOf(config),
     plugins: config.plugins ?? [],
   };

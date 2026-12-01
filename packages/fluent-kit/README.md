@@ -41,7 +41,7 @@ export default defineConfig({
 ```sh
 l10n extract     # writes locales/en/app.ftl and types/l10n.d.ts
 # translate: locales/ru/app.ftl with the same ids
-l10n stamp ru    # marks the Russian texts as made from the current English ones
+l10n stamp ru --all  # after reviewing all Russian translations
 l10n check       # fails when something is missing, stale or broken
 ```
 
@@ -49,14 +49,38 @@ l10n check       # fails when something is missing, stale or broken
 
 ## Commands
 
-| Command               | What it does                                                                                                                                                                                                                       |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `l10n extract`        | Writes the generated catalogues and outputs from the code. `--check` writes nothing and exits 1 if anything would change; `--watch` keeps running (`--full` types every file on every run); `--no-types` skips the TypeScript API. |
-| `l10n check`          | Checks that extraction is up to date, then checks every catalogue and translation.                                                                                                                                                 |
-| `l10n types`          | Writes only the `.d.ts`, from the catalogues on disk. It is fast: run it before a typecheck on a fresh checkout.                                                                                                                   |
-| `l10n stamp <locale>` | Above each translated message, records the source text it was made from, so `check` can tell when the source changed.                                                                                                              |
+| Command                     | What it does                                                                                                                                                                                                                       |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `l10n extract`              | Writes the generated catalogues and outputs from the code. `--check` writes nothing and exits 1 if anything would change; `--watch` keeps running (`--full` types every file on every run); `--no-types` skips the TypeScript API. |
+| `l10n check`                | Checks that extraction is up to date, then checks every catalogue and translation.                                                                                                                                                 |
+| `l10n types`                | Writes only the `.d.ts`, from the catalogues on disk. It is fast: run it before a typecheck on a fresh checkout.                                                                                                                   |
+| `l10n stamp <locale> [id…]` | Records the current source above the reviewed translations. With no ids, prints how many stamps it will update and stamps the whole locale. Pass `--all` to explicitly request bulk stamping.                                      |
+| `l10n prune [--dry-run]`    | Removes unused hand-written source messages and obsolete translations, including their attached comments. Prints the file, id and reason for each removal.                                                                         |
 
-Options: `--config <path>`, `-h`/`--help` and `-v`/`--version`. Exit codes: 0 done, 1 problems found, 2 a usage or config error.
+For a selective stamp, pass message ids such as `l10n stamp ru greeting save-button`. Every requested id must have both a source and a translation in that locale. The command validates all ids before writing.
+
+`l10n extract` refreshes source context (`@context`, `@note`, `@vars` and `@used`) on existing translations. It preserves translations, group headings, and the translators' own comments. When the source text changes under the same id, it adds `# l10n-todo` and keeps the old source snapshot. For an unstamped translation, it can detect a change when extraction replaces an existing generated source entry. Changes to context alone do not require review.
+
+Once a translation has been reviewed against the new source, `l10n stamp <locale> <id>` refreshes its context and snapshot and clears its review marker. `l10n check` reports stale stamps even before running extraction. Use `l10n extract --check` to see which translation files an extraction would update.
+
+`l10n prune --dry-run` previews the removals without writing files. Source pruning follows the `unused` check. Translations of source messages removed in the same run are obsolete too. Run `l10n extract` first if generated sources need updating.
+
+Global options include `--config <path>`, `-h`/`--help` and `-v`/`--version`. The exit codes are 0 for success, 1 for problems and 2 for usage, config or Git errors.
+
+### Check output in Git hooks
+
+- `l10n check --summary` gives warning totals by kind and file. Set `check.output: "summary"` for the same output by default.
+- `l10n check --verbose` prints every warning. This is the default without a config override.
+- `l10n check --changed` prints detailed warnings for FTL entries changed in the Git index compared with `HEAD`. An added entry or an edit to its value, attributes or attached comment counts. Warnings without an FTL entry use changes to their file. The remaining warnings share one summary line.
+- `l10n check --changed=main` compares the working tree with `main`, including new unignored files. Use any Git ref that resolves to a commit.
+
+Each mode reports all errors in full and exits 1 when there are errors. Warnings alone exit 0. The checks read the working tree in every mode. In a pre-commit hook, the index controls which warnings get detailed output.
+
+### Terminal language
+
+`l10n` ships English and Russian messages. Like Git, it reads the first nonempty value of `LC_ALL`, `LC_MESSAGES` and `LANG`. In a localized terminal, a colon-separated `LANGUAGE` list supplies language preferences. Set `LC_ALL=C` for English output in scripts. `POSIX` and `C.UTF-8` also select English.
+
+Set `L10N_LOCALE_DIR` to a directory of additional Fluent catalogues named by language tag, such as `fr.ftl` or `pt-BR.ftl`. The first available preferred language is selected. Missing entries fall back to the English messages in the CLI's code. Use the installed `locales/en.ftl` as the translation template. Your project's configuration and translation locales are independent of the terminal language.
 
 ## Config
 
@@ -66,7 +90,7 @@ The config is `--config <path>`, or the first of `l10n.config.ts`, `.mts`, `.js`
 - `generate`: a source-locale file mapped to what fills it, either `code(...)` or a custom source (`{ kind, read }`, for texts from a manifest or schemas). A message written there by hand is an error.
 - `external`: FTL the catalogue uses but doesn't own, such as a shared glossary of terms.
 - `outputs`: `types(file)`, or custom outputs (`{ kind, file, render }`).
-- `check`: levels (`off`, `warn` or `error`) for `missing`, `fallback`, `todo`, `stale`, `source`, `unused` and `hardcoded`.
+- `check`: levels (`off`, `warn` or `error`) for `missing`, `fallback`, `todo`, `stale`, `source`, `unused` and `hardcoded`. `check.output` controls the CLI's warning output. Set `catalogues.<name>.check.unused` to override the project level for a catalogue.
 - `plugins`: project-wide checks of your own (`{ name, check(context) }`).
 - `runtime`: what the browser runtime reads, `url` and extra `functions`.
 

@@ -41,11 +41,12 @@ async function project(name: string, dependencies: Record<string, string>, files
 }
 
 /** The CLI (the project's `node_modules/.bin/l10n`, looked up from `dir`): its exit code and output; never a stack trace. */
-function l10n(dir: string, args: string[], runtime: "node" | "bun" = "node") {
+function l10n(dir: string, args: string[], runtime: "node" | "bun" = "node", env: Record<string, string> = {}) {
   let bin = dir;
   while (!existsSync(join(bin, "node_modules/.bin/l10n"))) bin = dirname(bin);
   const cli = join(bin, "node_modules/.bin/l10n");
-  const result = runtime === "bun" ? run("bun", ["--bun", cli, ...args], dir) : run(cli, args, dir);
+  const locale = { LC_ALL: "C", LC_MESSAGES: "", LANG: "", LANGUAGE: "", L10N_LOCALE_DIR: "", ...env };
+  const result = runtime === "bun" ? run("bun", ["--bun", cli, ...args], dir, locale) : run(cli, args, dir, locale);
   expect(result.output, `l10n ${args.join(" ")} printed a stack trace`).not.toMatch(/^\s+at /m);
   return result;
 }
@@ -231,6 +232,247 @@ export const missing = t.byId("nope");
   test.skipIf(!hasBun)("the same CLI under Bun", () => {
     expectExit(dir, 0, ["extract", "--check"], "bun");
     expectExit(dir, 0, ["check"], "bun");
+  });
+});
+
+describe("the CLI in a git hook", () => {
+  let dir = "";
+  beforeAll(async () => {
+    dir = await project("kit-hooks", { "@jag-k/fluent": tarball("fluent"), "@jag-k/fluent-kit": tarball("fluent-kit") }, {});
+  });
+
+  async function fixture(name: string, files: Record<string, string>) {
+    const cwd = join(dir, name);
+    for (const [path, text] of Object.entries(files)) {
+      await mkdir(dirname(join(cwd, path)), { recursive: true });
+      await writeFile(join(cwd, path), text);
+    }
+    return cwd;
+  }
+
+  test("uses Git-style locale preferences for CLI help and diagnostics", async () => {
+    const cwd = await fixture("language", {
+      "l10n.config.mjs": `export default {
+        sourceLocale: "en", locales: ["en", "ru"], check: { unused: "off" },
+        catalogues: { app: { files: (locale) => locale + ".ftl" } }
+      };`,
+      "en.ftl": "greeting = Hello\n",
+      "ru.ftl": "greeting = Привет { $unknown }\n",
+    });
+    const language = { LC_ALL: "", LC_MESSAGES: "ru_RU.UTF-8", LANG: "en_US.UTF-8" };
+    const russian = l10n(cwd, ["--help"], "node", language).output;
+    expect(russian).toContain("Использование: l10n");
+    expect(russian).toContain("l10n.config.{ts,mts,js,mjs}");
+    expect(l10n(cwd, ["--help"], "node", { ...language, LC_ALL: "en_US.UTF-8" }).output).toContain("Usage: l10n");
+    expect(l10n(cwd, ["--help"], "node", { ...language, LC_ALL: "C.UTF-8", LANGUAGE: "ru" }).output).toContain("Usage: l10n");
+    expect(l10n(cwd, ["--help"], "node", { ...language, LC_ALL: "POSIX", LANGUAGE: "ru" }).output).toContain("Usage: l10n");
+    expect(l10n(cwd, ["--help"], "node", { ...language, LC_MESSAGES: "", LANG: "ru_RU.UTF-8" }).output).toBe(russian);
+    expect(l10n(cwd, ["--help"], "node", { ...language, LANGUAGE: "zz:ru:en" }).output).toBe(russian);
+    expect(l10n(cwd, ["--help"], "node", { ...language, LANGUAGE: "en:ru" }).output).toContain("Usage: l10n");
+    expect(l10n(cwd, ["--help"], "node", { ...language, LC_MESSAGES: "zz_ZZ.UTF-8" }).output).toContain("Usage: l10n");
+    const check = l10n(cwd, ["check", "--summary"], "node", language);
+    expect(check.code).toBe(1);
+    expect(check.output).toContain("ошибка: ru.ftl:1: greeting: перевод использует $unknown");
+    expect(check.output).toContain("[l10n] 1 предупреждение:");
+    expect(check.output).toContain("перевод не отмечен: 1 (ru.ftl: 1)");
+  });
+
+  test("loads a third-party Fluent catalogue and falls back to the English source text", async () => {
+    const catalogues = await fixture("external-language", { "fr.ftl": "cli-help = Utilisation : l10n\n" });
+    const env = { LC_ALL: "", LANG: "fr_CA.UTF-8", L10N_LOCALE_DIR: catalogues };
+    expect(l10n(dir, ["--help"], "node", env)).toMatchObject({ code: 0, stdout: "Utilisation : l10n\n" });
+    const error = l10n(dir, ["unknown"], "node", env);
+    expect(error.code).toBe(2);
+    expect(error.output).toContain('unknown command "unknown"');
+  });
+
+  test("summarizes by kind and file, and keeps errors and the verbose default", async () => {
+    const cwd = await fixture("output", {
+      "l10n.config.mjs": `export default {
+        sourceLocale: "en", locales: ["en", "ru"], check: { unused: "off" },
+        catalogues: { app: { files: (locale) => locale + "/*.ftl" } }
+      };`,
+      "en/app.ftl": "# l10n-todo\nhello = Hello\n# l10n-todo\nbye = Bye\n",
+      "ru/one.ftl": "hello = Привет\nold = Старое\n",
+      "ru/two.ftl": "bye = Пока { $unknown }\n",
+    });
+    const verbose = expectExit(cwd, 1, ["check"]);
+    expect(verbose).toContain("hello: l10n-todo left");
+    expect(verbose).toContain("old: obsolete");
+    const summary = expectExit(cwd, 1, ["check", "--summary"]);
+    expect(summary).toContain("error: ru/two.ftl:1: bye: the translation uses $unknown");
+    expect(summary).toContain("5 warning(s)");
+    expect(summary).toContain("l10n-todo left: 2 (en/app.ftl: 2)");
+    expect(summary).toContain("not stamped: 2 (ru/one.ftl: 1, ru/two.ftl: 1)");
+    expect(summary).toContain("obsolete: 1 (ru/one.ftl: 1)");
+    expect(summary).not.toContain("hello: not stamped");
+
+    const config = join(cwd, "l10n.config.mjs");
+    await writeFile(config, (await readFile(config, "utf8")).replace('unused: "off"', 'unused: "off", output: "summary"'));
+    expect(expectExit(cwd, 1, ["check"])).toBe(summary);
+    expect(expectExit(cwd, 1, ["check", "--verbose"])).toBe(verbose);
+    expect(expectExit(cwd, 2, ["check", "--verbose", "--summary"])).toContain("choose one");
+  });
+
+  test("compares staged entries with HEAD or the working tree with a ref", async () => {
+    const cwd = await fixture("git", {
+      "app/l10n.config.mjs": `export default {
+        sourceLocale: "en", locales: ["en", "ru"], check: { unused: "off" },
+        catalogues: { app: { files: (locale) => locale + "/*.ftl" } }
+      };`,
+      "app/en/app.ftl": "first = First\nsecond = Second\nthird = Third\nfourth = Fourth\n",
+      "app/ru/app.ftl": "first = Один\nsecond = Два\nthird = Три { $unknown }\n",
+      "app/ru/extra.ftl": "fourth = Четыре\n",
+    });
+    const app = join(cwd, "app");
+    ok("git", ["init", "-q"], cwd);
+    ok("git", ["add", "app"], cwd);
+    expect(expectExit(app, 1, ["check", "--changed"])).toContain("first: not stamped");
+    const treeId = ok("git", ["write-tree"], cwd).trim();
+    const initial = ok("git", ["-c", "user.email=test@example.com", "-c", "user.name=Test", "commit-tree", treeId, "-m", "Initial"], cwd).trim();
+    ok("git", ["update-ref", "HEAD", initial], cwd);
+    expect(expectExit(app, 1, ["check", "--changed"])).toContain("4 other warning(s): not stamped: 4");
+
+    const path = join(app, "ru/app.ftl");
+    const staged = "# Review note\nfirst = Один\n\nsecond = Два\nthird = Три { $unknown }\n";
+    await writeFile(path, staged);
+    ok("git", ["add", "app/ru/app.ftl"], cwd);
+    await writeFile(path, staged.replace("second = Два", "second = Двое"));
+    await writeFile(join(app, "ru/new.ftl"), "old = Старое\n");
+    const index = expectExit(app, 1, ["check", "--changed", "--config", "l10n.config.mjs"]);
+    expect(index).toContain("first: not stamped");
+    expect(index).not.toContain("second: not stamped");
+    expect(index).not.toContain("old: obsolete");
+    expect(index).toContain("error: ru/app.ftl:5: third: the translation uses $unknown");
+    expect(index.match(/other warning\(s\)/g)).toHaveLength(1);
+    expect(index).toContain("4 other warning(s): not stamped: 3, obsolete: 1");
+
+    const tree = expectExit(cwd, 1, ["check", "--changed=HEAD", "--config", "app/l10n.config.mjs"]);
+    expect(tree).toContain("first: not stamped");
+    expect(tree).toContain("second: not stamped");
+    expect(tree).toContain("old: obsolete");
+    expect(tree).not.toContain("fourth: not stamped");
+    expect(tree).toContain("2 other warning(s): not stamped: 2");
+    expect(expectExit(app, 2, ["check", "--changed=no-such-ref"])).toContain("--changed:");
+  });
+
+  test("stamps only reviewed ids and validates every id before writing", async () => {
+    const original = "### Translations\r\n\r\n# Keep this note\r\nfirst  = Один\r\nsecond  = Два  \r\n";
+    const cwd = await fixture("stamp", {
+      "l10n.config.mjs": `export default {
+        sourceLocale: "en", locales: ["en", "ru"], catalogues: { app: { files: (locale) => locale + ".ftl" } }
+      };`,
+      "en.ftl": "first = First\nsecond = Second\nthird = Third\n",
+      "ru.ftl": original,
+    });
+    const path = join(cwd, "ru.ftl");
+    expect(expectExit(cwd, 1, ["stamp", "ru", "first", "third", "unknown"])).toContain("third, unknown");
+    expect(await readFile(path, "utf8")).toBe(original);
+    expect(expectExit(cwd, 2, ["stamp", "ru", "first", "--all"])).toContain("--all and message ids");
+    expect(expectExit(cwd, 0, ["stamp", "ru", "first"])).toContain("stamped: ru.ftl");
+    const stamped = original.replace("first  =", "# en: First\r\nfirst  =");
+    expect(await readFile(path, "utf8")).toBe(stamped);
+    expect(expectExit(cwd, 0, ["stamp", "ru", "first"])).toContain("stamped: nothing");
+    expect(expectExit(cwd, 0, ["stamp", "ru"])).toContain("warn: [l10n] stamping 1 translation(s) in ru");
+    expect(await readFile(path, "utf8")).toBe(stamped.replace("second  =", "# en: Second\r\nsecond  ="));
+    expect(expectExit(cwd, 0, ["stamp", "ru", "--all"])).toContain("[l10n] stamping 0 translation(s) in ru");
+  });
+
+  test("extract refreshes translation context and marks source changes under the same id", async () => {
+    const code = `import { t } from "./l10n.js";
+export const page = (name) => [
+  t({ id: "reviewed", msg: "Hello, { $name }", comment: "A page heading." }, { name }),
+  t({ id: "draft", msg: "Continue" }),
+];
+`;
+    const cwd = await fixture("translation-context", {
+      "l10n.config.mjs": `import { code } from "@jag-k/fluent-kit";
+      export default {
+        sourceLocale: "en", locales: ["en", "ru"],
+        catalogues: { app: {
+          files: (locale) => locale + ".ftl",
+          generate: { "en.ftl": [code({ include: ["src"], modules: { "./l10n.js": { t: ["t"] } } })] }
+        } }
+      };`,
+      "src/page.js": code,
+      "ru.ftl": "## Интерфейс\r\n\r\n# Заметка переводчика\r\nreviewed  = Привет, { $name }\r\n\r\ndraft  = Дальше\r\n",
+    });
+    const path = join(cwd, "ru.ftl");
+    const source = join(cwd, "src/page.js");
+    expectExit(cwd, 0, ["extract"]);
+    expectExit(cwd, 0, ["stamp", "ru", "reviewed"]);
+    const stamped = await readFile(path, "utf8");
+    expect(stamped).toContain("# @note: A page heading.\r\n# @vars: $name (unknown)\r\n# @used: src/page.js:3\r\n");
+    expect(stamped).toContain("# Заметка переводчика\r\n# en: Hello, { $name }\r\nreviewed  = Привет, { $name }");
+    expect(stamped).not.toContain("l10n-todo");
+    expect(stamped).not.toContain("@code");
+
+    const moved = "\n" + code.replace("A page heading.", "The main heading.");
+    await writeFile(source, moved);
+    expectExit(cwd, 0, ["extract"]);
+    const movedContext = await readFile(path, "utf8");
+    expect(movedContext).toContain("# @note: The main heading.");
+    expect(movedContext).toContain("# @used: src/page.js:4");
+    expect(movedContext).not.toContain("l10n-todo");
+
+    await writeFile(source, moved.replace("Hello, ", "Welcome, ").replace("Continue", "Next"));
+    const preview = expectExit(cwd, 1, ["extract", "--check"]);
+    expect(preview).toContain("ru.ftl: out of date");
+    expect(await readFile(path, "utf8")).toBe(movedContext);
+    expectExit(cwd, 0, ["extract"]);
+    const stale = await readFile(path, "utf8");
+    expect(stale).toContain("# en: Hello, { $name }\r\n# l10n-todo\r\nreviewed  = Привет, { $name }");
+    expect(stale).toContain("# l10n-todo\r\ndraft  = Дальше");
+    expect(stale).toContain("## Интерфейс");
+    expect(stale).not.toContain("# en: Welcome");
+    expect(expectExit(cwd, 1, ["check"])).toContain("reviewed: the source changed since it was translated");
+    expectExit(cwd, 0, ["extract", "--check"]);
+    expectExit(cwd, 0, ["stamp", "ru", "reviewed"]);
+    const reviewed = await readFile(path, "utf8");
+    expect(reviewed).toContain("# en: Welcome, { $name }\r\nreviewed  = Привет, { $name }");
+    expect(reviewed.match(/l10n-todo/g)).toHaveLength(1);
+    expect(reviewed).toContain("# l10n-todo\r\ndraft  = Дальше");
+    expectExit(cwd, 0, ["check"]);
+  });
+
+  test("previews and prunes obsolete translations and opted-in unused source messages", async () => {
+    const source = "### Source\r\n\r\n# Note on the old entry\r\nunused = Old\r\n    .title = Old title\r\n\r\nkeep  = Keep\r\n";
+    const translation = "## Translations\n\n# en: Deleted\n# Note\ngone = Старое\n# en: Old\nunused = Было\nkeep  = Оставить\n-term = Термин\n";
+    const cwd = await fixture("prune", {
+      "l10n.config.mjs": `import { code, types } from "@jag-k/fluent-kit";
+      export default {
+        sourceLocale: "en", locales: ["en", "ru"], check: { unused: "off" },
+        catalogues: {
+          app: {
+            files: { en: ["en/app.ftl", "en/generated.ftl"], ru: "ru/app.ftl" }, check: { unused: "error" },
+            generate: { "en/generated.ftl": [code({ include: ["src"], modules: { "./l10n.js": { t: ["t"] } } })] },
+            outputs: [types("types.d.ts")], external: [{ en: "en/terms.ftl", ru: "ru/terms.ftl" }],
+          },
+          retained: { files: (locale) => locale + "/retained.ftl" },
+        }
+      };`,
+      "src/page.js": 'import { t } from "./l10n.js";\nexport const page = () => t.byId("keep");\n',
+      "en/app.ftl": source,
+      "en/generated.ftl": "generated = Generated\n",
+      "en/retained.ftl": "retained = Retained\n",
+      "ru/retained.ftl": "retained = Оставлено\n",
+      "ru/app.ftl": translation,
+      "ru/terms.ftl": "-external = Общий термин\n",
+    });
+    const dry = expectExit(cwd, 0, ["prune", "--dry-run"]);
+    expect(dry).toContain("would remove en/app.ftl: unused (unused)");
+    expect(dry).toContain("would remove ru/app.ftl: gone (obsolete)");
+    expect(dry).toContain("would remove ru/app.ftl: unused (obsolete)");
+    expect(await readFile(join(cwd, "en/app.ftl"), "utf8")).toBe(source);
+    expect(await readFile(join(cwd, "ru/app.ftl"), "utf8")).toBe(translation);
+    expect(existsSync(join(cwd, "types.d.ts"))).toBe(false);
+    expect(expectExit(cwd, 0, ["prune"])).toBe(dry.replaceAll("would remove", "removed"));
+    expect(await readFile(join(cwd, "en/app.ftl"), "utf8")).toBe("### Source\r\n\r\n\r\nkeep  = Keep\r\n");
+    expect(await readFile(join(cwd, "ru/app.ftl"), "utf8")).toBe("## Translations\n\nkeep  = Оставить\n-term = Термин\n");
+    expect(await readFile(join(cwd, "en/generated.ftl"), "utf8")).toBe("generated = Generated\n");
+    expect(await readFile(join(cwd, "en/retained.ftl"), "utf8")).toBe("retained = Retained\n");
+    expect(await readFile(join(cwd, "ru/terms.ftl"), "utf8")).toBe("-external = Общий термин\n");
+    expect(expectExit(cwd, 0, ["prune"])).toContain("nothing to prune");
   });
 });
 

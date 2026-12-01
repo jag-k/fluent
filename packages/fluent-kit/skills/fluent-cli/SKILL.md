@@ -1,6 +1,6 @@
 ---
 name: fluent-cli
-description: Run and configure the l10n CLI of @jag-k/fluent-kit (extract, check, types, stamp, watch; l10n.config.ts) and fix the problems it reports (missing or stale translations, l10n-todo, unknown variables, plural variants, hardcoded text, out-of-date catalogues). Use after changing texts in a project that uses @jag-k/fluent, when adding a locale or a translation, or when `l10n check` fails.
+description: Run and configure the l10n CLI of @jag-k/fluent-kit (extract, check, types, stamp, prune, watch; l10n.config.ts) and fix the problems it reports (missing or stale translations, l10n-todo, unknown variables, plural variants, hardcoded text, out-of-date catalogues). Use after changing texts in a project that uses @jag-k/fluent, when adding a locale or a translation, or when `l10n check` fails.
 license: MIT
 ---
 
@@ -11,17 +11,28 @@ without extensions or relies on tsconfig `paths`). Prefer the project's own
 package scripts if it has them (`pnpm l10n`, `bun run l10n`): they may chain
 more steps.
 
-| Command                | Use                                                                                                 |
-| ---------------------- | --------------------------------------------------------------------------------------------------- |
-| `l10n extract`         | After changing texts: rewrites the generated source catalogues and the `.d.ts` typing `t.byId`.     |
-| `l10n extract --check` | In CI: writes nothing, exit 1 when something is out of date.                                        |
-| `l10n extract -w`      | While developing without a bundler plugin.                                                          |
-| `l10n check`           | Extraction up to date, then every catalogue and translation. Exit 1 on errors; warnings don't fail. |
-| `l10n types`           | Only the `.d.ts`, from the catalogues on disk (fresh checkout, before a typecheck).                 |
-| `l10n stamp <locale>`  | After reviewing a locale's translations: records the source text each was made from.                |
+| Command                     | Use                                                                                                      |
+| --------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `l10n extract`              | After changing texts: rewrites the generated source catalogues and the `.d.ts` typing `t.byId`.          |
+| `l10n extract --check`      | In CI: writes nothing, exit 1 when something is out of date.                                             |
+| `l10n extract -w`           | While developing without a bundler plugin.                                                               |
+| `l10n check`                | Extraction up to date, then every catalogue and translation. Exit 1 on errors; warnings don't fail.      |
+| `l10n types`                | Only the `.d.ts`, from the catalogues on disk (fresh checkout, before a typecheck).                      |
+| `l10n stamp <locale> <id…>` | Records the current source for the translations you reviewed.                                            |
+| `l10n prune --dry-run`      | Previews removal of obsolete translations and unused hand-written source messages with `unused` enabled. |
 
-Exit codes: 0 done, 1 problems, 2 usage or config error. `l10n --help` lists
+Exit codes are 0 for success, 1 for problems and 2 for usage, config or Git errors. `l10n --help` lists
 everything.
+
+For hooks, use `l10n check --summary` for warning counts by kind and file, or
+`l10n check --changed` to detail warnings for staged entries relative to
+`HEAD`. `--changed=<ref>` compares the working tree to a Git commit.
+Use `--verbose` to show every warning even when `check.output` is `"summary"`.
+Every mode prints errors in full.
+
+The CLI follows the terminal's language. Set `LC_ALL=C` when you need
+English diagnostics in a script. The terminal language is independent of
+the project's translation locales.
 
 A project may use the bundler plugin (`@jag-k/fluent-kit/vite`, `/rollup`,
 `/rolldown`, `/webpack`, `/rspack`, `/esbuild`, `/bun` in its bundler config).
@@ -38,15 +49,18 @@ with "out of date" means: run `l10n extract` (or the dev server with
 1. Change texts in the code (see the `fluent-texts` skill).
 2. `l10n extract`. Never edit a generated file (a `generate` target in the
    config) by hand: a message written there is dropped with an error.
+   Extraction refreshes source context on existing translations and marks
+   translations of changed source text with `# l10n-todo`.
 3. Translate in the other locales' files (`files` in the config), same ids.
    Keep the FTL syntax: variables `{ $x }`, terms `{ -term }`, selectors.
-4. `l10n stamp <locale>` once the translations are reviewed, then
-   `l10n check`.
+4. `l10n stamp <locale> <id…>` for the reviewed translations, then
+   `l10n check`. Stamping clears the review marker for those translations.
+   Use `--all` when the whole locale has been reviewed.
 
 ## Fixing `l10n check`
 
 - **`<id>: missing` / `the value is missing`**: add the message to that locale.
-- **`not stamped`** (warn): review the translation, then `l10n stamp <locale>`.
+- **`not stamped`** (warn): review the translation, then `l10n stamp <locale> <id>`.
 - **`the source changed since it was translated (was: …)`**: update the
   translation to the new source text, then stamp again. Don't stamp without
   updating it.
@@ -61,8 +75,8 @@ with "out of date" means: run `l10n extract` (or the dev server with
   pass a number or use string variants.
 - **`hardcoded text “…”`**: show it through `t()`; a brand or service name may
   go into `code({ allow: [...] })` instead.
-- **`obsolete (not in the source catalogue)`**: remove the message from the
-  translation (the source dropped it).
+- **`obsolete (not in the source catalogue)`** / **`unused (no code names it)`**:
+  preview removals with `l10n prune --dry-run`, then run `l10n prune`.
 - **`the text must be a literal`**, **`t() at module level`**, **`not called
   directly`**: rewrite the call (`fluent-texts` skill).
 - **`out of date: run l10n extract`**: run it and commit the result.
