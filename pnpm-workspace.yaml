@@ -1,12 +1,6 @@
 packages:
   - packages/*
 
-# Releases: `pnpm change` records what changed (.changeset/*.md), `pnpm version -r` applies it (CONTRIBUTING.md).
-versioning:
-  changelog:
-    # CHANGELOG.md committed in each package: readable on GitHub and reviewed in the release's pull request.
-    storage: repository
-
 # Install scripts of dependencies: none needed. esbuild takes its binary from an optional dependency,
 # lefthook's hooks are installed by our `prepare`.
 allowBuilds:

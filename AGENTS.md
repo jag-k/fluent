@@ -29,8 +29,9 @@ pnpm test:packages    # packs every package, installs it in fresh projects outsi
 pnpm typecheck        # tsc over sources, tests, scripts (no build needed)
 pnpm build            # tsc per package into dist/
 pnpm format           # oxfmt (write); pnpm lint: oxlint (warnings fail)
-pnpm change           # record a user-facing change (.changeset/*.md)
-pnpm version -r       # release: bump every package, write the changelogs
+pnpm changeset        # record a user-facing change (.changeset/*.md)
+pnpm changeset status # the release plan: which packages, to which version
+pnpm changeset version # release: bump the changed packages, write the changelogs
 ```
 
 Node ≥ 22.18 runs `.ts` scripts directly (type stripping); Bun is optional
@@ -55,10 +56,10 @@ packages/<pkg>/
   src/        published (with source maps); dist/ is tsc's mirror of it
   test/       unit tests, *.test.ts(x) (Vitest finds tests by name only)
   skills/     the agent skill the package ships (agentskills.io format)
-  README.md   what users read on npm; CHANGELOG.md written by `pnpm version -r`
+  README.md   what users read on npm; CHANGELOG.md written by `pnpm changeset version`
 tests/        cross-package: skills.test.ts (format, in `pnpm test`), packages.test.ts (`pnpm test:packages`)
 scripts/      build.ts, agent-check.ts
-.changeset/   recorded changes waiting for a release; ledger.yaml of released ones
+.changeset/   recorded changes waiting for a release; config.json (Changesets)
 ```
 
 ### `@jag-k/fluent` (runtime)
@@ -124,7 +125,7 @@ scripts/      build.ts, agent-check.ts
 - **Public surface:** a change to exports, options, CLI flags or messages is
   a change for users: update the package README, its skill
   (`skills/<name>/SKILL.md`) when agents need to know, and record it with
-  `pnpm change`.
+  `pnpm changeset`.
 - **Commits:** subject in the imperative, sentence case, no period
   (`Check by default in the bundler plugin, write when asked`); a body of
   `- ` bullets when there's more than one thing. No `Co-Authored-By` or
@@ -132,13 +133,16 @@ scripts/      build.ts, agent-check.ts
 
 ## Changes and releases
 
-Each package has its own version and is bumped only when it changed: the
-others depend on `@jag-k/fluent` by a range (`workspace:^`; a peer dependency
-of the Hono binding, so an app has one copy), so a patch of the runtime
-doesn't release them. A user-facing change gets `pnpm change` in the same
-commit or pull request (the summary is the changelog entry: what changed for
-users). A release is `pnpm version -r` on a clean `main`, committed as
-`Release <package> x.y.z, …` (the packages it bumps); merging it into `main`
+[Changesets](https://github.com/changesets/changesets) with the packages
+`linked`: only the packages with changes are released, all at the next
+version after the highest one of the three (kit 0.1.2, hono 0.1.1: a change
+to hono releases hono 0.1.3). The others depend on `@jag-k/fluent` by a range
+(`workspace:^`; a peer dependency of the Hono binding, so an app has one
+copy), so a patch of the runtime doesn't release them. A user-facing change
+gets `pnpm changeset` in the same commit or pull request (the summary is the
+changelog entry: what changed for users). A release is `pnpm changeset
+version` on a clean `main`, committed as `Release <package> x.y.z, …` (the
+packages it bumps); merging it into `main`
 publishes through CI (`pnpm -r publish`, npm trusted publishing, versions
 already in the registry skipped). Details: `CONTRIBUTING.md`.
 

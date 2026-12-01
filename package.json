@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "node scripts/build.ts",
+    "changeset": "changeset",
     "l10n": "node packages/fluent-kit/dist/cli.js",
     "typecheck": "tsc -p tsconfig.json",
     "lint": "oxlint --deny-warnings",
@@ -15,6 +16,7 @@
     "prepare": "lefthook install"
   },
   "devDependencies": {
+    "@changesets/cli": "^3.1.0",
     "@types/node": "^24.0.0",
     "esbuild": "^0.28.2",
     "hono": "^4.13.19",

@@ -19,7 +19,7 @@ pnpm test:packages   # the packed packages, installed in fresh projects
 - `packages/fluent`, `packages/fluent-kit`, `packages/fluent-hono`: `src/` (published, with source maps), `test/` (unit tests), `skills/` (agent skills), `README.md` (what users read on npm).
 - `tests/`: checks across the packages: `skills.test.ts` (the skills' format, in `pnpm test`), `packages.test.ts` (`pnpm test:packages`).
 - `scripts/build.ts`: the build (run with Node's type stripping).
-- `.changeset/`: recorded changes waiting for a release, and the ledger of released ones.
+- `.changeset/`: recorded changes waiting for a release, and the Changesets config.
 
 ## Build
 
@@ -46,24 +46,24 @@ building the CLI.
 
 ## Changes and releases
 
-Each package has its own version, bumped only when it changes; pnpm's own release tooling keeps them. `@jag-k/fluent-kit` depends on `@jag-k/fluent` by a range (`workspace:^`, published as `^x.y.z`) and `@jag-k/fluent-hono` takes it as a peer dependency (one copy in an app), so a patch of the runtime releases only the runtime. A bump that leaves such a range (a minor in 0.x) updates the range and releases the dependent too.
+Releases go through [Changesets](https://github.com/changesets/changesets), the three packages `linked` (`.changeset/config.json`): only the packages with changes are released, and all of them get the next version after the highest one of the three. With kit at 0.1.2 and hono at 0.1.1, a change to hono releases hono 0.1.3; a change to all three then releases each as 0.1.4. `@jag-k/fluent-kit` depends on `@jag-k/fluent` by a range (`workspace:^`, published as `^x.y.z`) and `@jag-k/fluent-hono` takes it as a peer dependency (one copy in an app), so a patch of the runtime releases only the runtime. A bump that leaves such a range (a minor in 0.x) updates the range and releases the dependent too.
 
 1. **With a change users will notice**, record it in the same pull request:
 
    ```sh
-   pnpm change   # which packages, major/minor/patch, a summary
+   pnpm changeset   # which packages, major/minor/patch, a summary
    ```
 
-   It writes `.changeset/<random-name>.md` (the changesets format): the packages with their bump, then the summary, which becomes the changelog entry. Commit it. Write the summary for users: what changed for them, not how. Internal work (tests, CI, refactoring) needs none.
+   It writes `.changeset/<random-name>.md`: the packages with their bump, then the summary, which becomes the changelog entry. Commit it. Write the summary for users: what changed for them, not how. Internal work (tests, CI, refactoring) needs none.
 
 2. **To release**, on a clean `main`:
 
    ```sh
-   pnpm version -r --dry-run   # the plan: which packages, to which version
-   pnpm version -r             # applies it
+   pnpm changeset status --verbose   # the plan: which packages, to which version
+   pnpm changeset version            # applies it
    ```
 
-   This bumps each package an intent names (and any whose range on it no longer fits), prepends a section to their `CHANGELOG.md`, removes the consumed intents and records them in `.changeset/ledger.yaml`. Commit all of it as the release (`Release @jag-k/fluent 0.2.2`, or `Release @jag-k/fluent 0.3.0, @jag-k/fluent-kit 0.3.0`) and merge it.
+   This bumps each package a changeset names (and any whose range on it no longer fits), prepends a section to their `CHANGELOG.md` and removes the consumed changesets. Commit all of it as the release (`Release @jag-k/fluent 0.2.2`, or `Release @jag-k/fluent 0.3.0, @jag-k/fluent-kit 0.3.0`) and merge it.
 
 3. **Merging into `main` publishes:** CI checks on Node 22.18 and 24, then `pnpm -r publish` sends the packages in dependency order through npm trusted publishing (OIDC, no tokens) and skips a version already in the registry, so a rerun after a partial failure publishes the rest. A prerelease version (`1.0.0-beta.1`) goes to the `next` dist-tag.
 
