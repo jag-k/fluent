@@ -42,13 +42,21 @@ In TypeScript, a literal's variables are typed: `t("Hello, { $name }!")` without
 
 Call `t` during render, not at module level and not through an alias. That is how the extractor finds the texts, and how a language switch shows up.
 
+## When a translation falls short
+
+The page always shows something: a problem goes to `onError` (by default `console.warn`), never a throw.
+
+- The fallback is per part. A message's value and each of its attributes are formatted on their own, so an attribute that is missing from the translation, or fails (a variable the call doesn't pass), comes from the code's text while the rest stays translated.
+- `t(message)` formats the value only, and `t(message.attr)` that attribute only: one part's variables are never needed for another.
+- A part that neither language has shows its id (`zzz`, `font.nope`).
+
 ## Runtime API
 
 - `new L10n({ locale, sourceLocale, resources, fallback, functions, onError })`: one language. The locale's FTL comes first; then a source-language bundle holds the code's texts and any `fallback` FTL, so English plurals follow English rules.
 - `createTranslator<"catalogue">(source | sources[])`: `t` over an `L10n`, an `L10nState` or a getter. With several catalogues, texts from the code go to the first, and `t.byId` takes the first catalogue that has the id.
 - `L10nState`: the current `L10n`, switchable in place (`set`, `subscribe`). Framework bindings re-render on a switch.
 - `number`, `date`, `list` and `intlFunctions`: `Intl` values and functions for translations.
-- Loading in a browser: `inlineScript` (the server inlines catalogues into the page), `inlined`, `l10nFrom`, `fetchCatalogue` (switching language without a reload).
+- Loading in a browser: `inlineScript` (the server inlines catalogues into the page), `inlined`, `l10nFrom`, `fetchCatalogue` (switching language without a reload). `fetchCatalogue` rejects when the response isn't a catalogue; `l10nFrom` given something that isn't one reports it and shows the code's texts.
 - `@jag-k/fluent/layout`: where the catalogues are (`defineLayout`: locales, each catalogue's `files` per locale, `external` FTL, `fromCode`), and what a server builds a page's catalogues with: `resourcesFor`, `negotiate`, `localesOf`, `runtimeOf`. The tooling's config (`@jag-k/fluent-kit`) extends a layout.
 
 ## Related packages

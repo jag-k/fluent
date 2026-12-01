@@ -27,25 +27,56 @@ export function inlined(name: string): LoadedCatalogue | undefined {
   return all?.[name];
 }
 
-/** An `L10n` from a loaded catalogue (no catalogue: the code's texts in `sourceLocale`). */
+/** The strings of a list (anything else: none). */
+const strings = (value: unknown): string[] => (Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : []);
+
+/**
+ * The catalogue in what a server sent or inlined, else `undefined`. Lists it
+ * lacks are empty, so an older or trimmed payload still loads.
+ */
+export function catalogueOf(data: unknown): LoadedCatalogue | undefined {
+  if (typeof data !== "object" || data === null) return undefined;
+  const record = data as Record<string, unknown>;
+  if (typeof record.locale !== "string" || typeof record.sourceLocale !== "string") return undefined;
+  return {
+    locale: record.locale,
+    sourceLocale: record.sourceLocale,
+    resources: strings(record.resources),
+    fallback: strings(record.fallback),
+    functions: strings(record.functions),
+    url: typeof record.url === "string" ? record.url : "",
+  };
+}
+
+/**
+ * An `L10n` from a loaded catalogue. No catalogue, or something that isn't
+ * one (reported): the code's texts in `sourceLocale`, so the page still shows.
+ */
 export function l10nFrom(loaded: LoadedCatalogue | undefined, defaults: { sourceLocale: string; onError?: L10nOptions["onError"] }): L10n {
-  if (!loaded) return new L10n({ locale: defaults.sourceLocale, sourceLocale: defaults.sourceLocale, onError: defaults.onError });
-  const functions = Object.fromEntries(loaded.functions.flatMap((name) => (intlFunctions[name] ? [[name, intlFunctions[name]]] : [])));
+  const catalogue = loaded === undefined ? undefined : catalogueOf(loaded);
+  if (!catalogue) {
+    if (loaded !== undefined)
+      (defaults.onError ?? ((where, error) => console.warn(`[l10n] ${where}`, error)))("catalogue", new Error("not a catalogue, showing the code's texts"));
+    return new L10n({ locale: defaults.sourceLocale, sourceLocale: defaults.sourceLocale, onError: defaults.onError });
+  }
+  const functions = Object.fromEntries(catalogue.functions.flatMap((name) => (intlFunctions[name] ? [[name, intlFunctions[name]]] : [])));
   return new L10n({
-    locale: loaded.locale,
-    sourceLocale: loaded.sourceLocale,
-    resources: loaded.resources,
-    fallback: loaded.fallback,
+    locale: catalogue.locale,
+    sourceLocale: catalogue.sourceLocale,
+    resources: catalogue.resources,
+    fallback: catalogue.fallback,
     functions,
     onError: defaults.onError,
   });
 }
 
-/** Fetches a catalogue in another locale (switching in place). */
+/** Fetches a catalogue in another locale (switching in place); rejects with what's wrong when the response isn't one. */
 export async function fetchCatalogue(url: string, catalogue: string, locale: string): Promise<LoadedCatalogue> {
   const response = await fetch(url.replaceAll("{locale}", encodeURIComponent(locale)).replaceAll("{catalogue}", encodeURIComponent(catalogue)));
   if (!response.ok) throw new Error(`l10n: ${catalogue}/${locale}: HTTP ${response.status}`);
-  return (await response.json()) as LoadedCatalogue;
+  const loaded = catalogueOf(await response.json());
+  if (!loaded) throw new Error(`l10n: ${catalogue}/${locale}: the response isn't a catalogue (no locale and sourceLocale)`);
+  return loaded;
 }
 
 /** The inline `<script>` the server puts into a page (JSON safe inside `<script>`). */
