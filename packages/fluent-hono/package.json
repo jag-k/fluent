@@ -1,6 +1,6 @@
 {
   "name": "@jag-k/fluent-hono",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "hono/jsx binding of @jag-k/fluent: Localized (elements inside a translated sentence, attributes onto an element) and a provider that switches the language in place.",
   "keywords": [
     "fluent",

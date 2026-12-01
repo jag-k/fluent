@@ -30,3 +30,7 @@
   dir: packages/fluent
   intents:
     - lazy-eagles-walk
+"@jag-k/fluent@0.2.1":
+  dir: packages/fluent
+  intents:
+    - quiet-parts-format

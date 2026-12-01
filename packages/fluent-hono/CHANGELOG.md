@@ -1,5 +1,12 @@
 # @jag-k/fluent-hono
 
+## 0.2.1
+
+### Patch Changes
+
+- Updated dependencies:
+  - @jag-k/fluent@0.2.1
+
 ## 0.2.0
 
 ### Patch Changes
