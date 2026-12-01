@@ -98,6 +98,24 @@ describe("ids", () => {
     expect(errors).toEqual([]);
   });
 
+  test("the value alone doesn't need its attributes' variables, and the translation stays in use", () => {
+    const { t, errors } = make({ locale: "ru", resources: ["x = Версия\n    .copy = { $name } (копия)"] });
+    const version = msg({ id: "x", msg: "Version", attributes: { copy: "{ $name } (copy)" } });
+    expect(t(version)).toBe("Версия");
+    expect(t(version.copy, { name: "Черновик" })).toBe("Черновик (копия)");
+    expect(errors).toEqual([]);
+  });
+
+  test("one broken attribute falls back alone: the value and the other attributes stay translated", () => {
+    const { l10n, errors } = make({ locale: "ru", resources: ["x = Версия { $n }\n    .copy = { $name } (копия)\n    .hint = Подсказка"] });
+    const version = msg({ id: "x", msg: "Version { $n }", attributes: { copy: "Copy", hint: "A hint", extra: "Not translated" } });
+    expect(l10n.format(version, { n: 2 })).toEqual({ value: "Версия 2", attributes: { copy: "Copy", hint: "Подсказка", extra: "Not translated" } });
+    expect(errors).toEqual(["ru x: Unknown variable: $name"]);
+    // Neither formats: the translation, the variable's name in place.
+    const both = make({ locale: "ru", resources: ["y = Игрек\n    .copy = { $name } (копия)"] });
+    expect(both.l10n.format(msg({ id: "y", msg: "Y", attributes: { copy: "{ $name } (copy)" } })).attributes).toEqual({ copy: "{$name} (копия)" });
+  });
+
   test("msg: defined ahead, translated where shown", () => {
     const label = msg("Bot commands");
     const explicit = msg({ id: "import-part-counters", msg: "Counters" });

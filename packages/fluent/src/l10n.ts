@@ -1,4 +1,4 @@
-import { FluentBundle, type FluentFunction, FluentResource, type FluentVariable } from "@fluent/bundle";
+import { FluentBundle, type FluentFunction, type Message as FluentMessage, FluentResource, type FluentVariable } from "@fluent/bundle";
 import { brokenEntries } from "./entries.js";
 import { normalizeText } from "./hash.js";
 import { LT, type Part, toParts } from "./markup.js";
@@ -96,28 +96,50 @@ export class L10n {
   /** The message's value (or attribute, `id.attr`). */
   formatValue(message: Message, args?: Args): string {
     const [id, attribute] = splitId(message.id);
-    // An attribute alone: only it is formatted, so the value's variables (not given here) can't fail it.
-    const formatted = this.format(message, args, attribute);
+    // One part alone: the other parts' variables (not given here) can't fail it.
+    const formatted = this.formatParts(message, args, attribute ?? null);
     return attribute === undefined ? formatted.value : (formatted.attributes[attribute] ?? id);
   }
 
   /** Value and attributes; with `only`, just that attribute (the value is left empty). */
   format(message: Message, args?: Args, only?: string): Formatted {
+    return this.formatParts(message, args, only);
+  }
+
+  /**
+   * Each part on its own: the translation's, else (missing or failing) the
+   * source's, so one broken attribute doesn't take the rest of the message
+   * back to the source language.
+   */
+  private formatParts(message: Message, args: Args | undefined, only: MessagePart | undefined): Formatted {
     const [id] = splitId(message.id);
     if (message.msg !== undefined) this.remember(id, message.msg);
-    // A translation without the attribute asked for: the source's attribute.
-    const translates = this.has(id) && (only === undefined || only in (this.bundle.getMessage(id)?.attributes ?? {}));
-    const translated = translates ? this.render(this.bundle, id, args, only) : undefined;
-    if (translated && !translated.errors.length) return translated.formatted;
-    if (translated) for (const error of translated.errors) this.onError(`${this.locale} ${id}`, error);
-    const source = this.fromSource(id, message.msg, args, only);
-    if (source) {
-      for (const error of source.errors) this.onError(`${this.sourceLocale} ${id}`, error);
-      return source.formatted;
+    const translation = this.has(id) ? this.bundle.getMessage(id) : undefined;
+    // Compiled only when a part needs it; in the source locale it can be the translation itself, tried once.
+    let source: FluentMessage | undefined | null = null;
+    const fromSource = () => {
+      if (source === null) {
+        const found = this.fromSource(id, message.msg);
+        source = found === translation ? undefined : found;
+      }
+      return source;
+    };
+    if (!translation && !fromSource()) {
+      this.onError(`missing ${id}`, new Error(`no message "${id}" in ${this.locale} or ${this.sourceLocale}`));
+      return { value: id, attributes: {} };
     }
-    if (translated) return translated.formatted;
-    this.onError(`missing ${id}`, new Error(`no message "${id}" in ${this.locale} or ${this.sourceLocale}`));
-    return { value: id, attributes: {} };
+    const parts = only !== undefined ? [only] : [null, ...new Set([...attributesOf(translation), ...attributesOf(fromSource())])];
+    const formatted: Formatted = { value: "", attributes: {} };
+    for (const part of parts) {
+      const translated = this.render(this.bundle, translation, part, args, `${this.locale} ${id}`);
+      const fallback = translated?.ok ? undefined : this.render(this.fallback, fromSource(), part, args, `${this.sourceLocale} ${id}`);
+      // Neither formats cleanly: the translation, the variable's name in place, beats the source.
+      const text = translated && (translated.ok || !fallback?.ok) ? translated.text : fallback?.text;
+      if (text === undefined) continue;
+      if (part === null) formatted.value = text;
+      else formatted.attributes[part] = text;
+    }
+    return formatted;
   }
 
   /** One id, one text: the first text is kept, another one reported. */
@@ -143,27 +165,35 @@ export class L10n {
   }
 
   /** The source language: what the fallback bundle has (terms, refined source), else the code's text compiled into it. */
-  private fromSource(id: string, text: string | undefined, args: Args | undefined, only?: string): { formatted: Formatted; errors: Error[] } | undefined {
+  private fromSource(id: string, text: string | undefined): FluentMessage | undefined {
     if (text !== undefined && !this.fallback.hasMessage(id)) {
       this.add(this.fallback, messageSource(id, this.texts.get(id) ?? text), `${this.sourceLocale} code ${id}`);
       if (this.fallback.hasMessage(id)) this.fromCode.add(id);
     }
-    return this.render(this.fallback, id, args, only);
+    return this.fallback.getMessage(id);
   }
 
-  private render(bundle: FluentBundle, id: string, args: Args | undefined, only?: string): { formatted: Formatted; errors: Error[] } | undefined {
-    const message = bundle.getMessage(id);
-    if (!message) return undefined;
+  /** One part of the message, if it has that part; its errors reported as `where`. */
+  private render(
+    bundle: FluentBundle,
+    message: FluentMessage | undefined,
+    part: MessagePart,
+    args: Args | undefined,
+    where: string,
+  ): { text: string; ok: boolean } | undefined {
+    const pattern = part === null ? message?.value : message?.attributes[part];
+    if (!pattern) return undefined;
     const errors: Error[] = [];
-    const value = message.value && only === undefined ? bundle.formatPattern(message.value, args, errors) : "";
-    const attributes = Object.fromEntries(
-      Object.entries(message.attributes)
-        .filter(([name]) => only === undefined || name === only)
-        .map(([name, pattern]) => [name, bundle.formatPattern(pattern, args, errors)]),
-    );
-    return { formatted: { value, attributes }, errors };
+    const text = bundle.formatPattern(pattern, args, errors);
+    for (const error of errors) this.onError(where, error);
+    return { text, ok: !errors.length };
   }
 }
+
+/** A part of a message: `null` for its value, else an attribute's name. */
+type MessagePart = string | null;
+
+const attributesOf = (message: FluentMessage | undefined) => Object.keys(message?.attributes ?? {});
 
 /** `import-folder-check.title` → `["import-folder-check", "title"]`. */
 function splitId(id: string): [string, string | undefined] {
