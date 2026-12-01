@@ -110,10 +110,16 @@ describe("ids", () => {
     const { l10n, errors } = make({ locale: "ru", resources: ["x = Версия { $n }\n    .copy = { $name } (копия)\n    .hint = Подсказка"] });
     const version = msg({ id: "x", msg: "Version { $n }", attributes: { copy: "Copy", hint: "A hint", extra: "Not translated" } });
     expect(l10n.format(version, { n: 2 })).toEqual({ value: "Версия 2", attributes: { copy: "Copy", hint: "Подсказка", extra: "Not translated" } });
-    expect(errors).toEqual(["ru x: Unknown variable: $name"]);
+    expect(errors).toEqual(["ru x.copy: Unknown variable: $name"]);
     // Neither formats: the translation, the variable's name in place.
     const both = make({ locale: "ru", resources: ["y = Игрек\n    .copy = { $name } (копия)"] });
     expect(both.l10n.format(msg({ id: "y", msg: "Y", attributes: { copy: "{ $name } (copy)" } })).attributes).toEqual({ copy: "{$name} (копия)" });
+  });
+
+  test("an attribute in neither language: its id shown, reported", () => {
+    const { t, errors } = make({ locale: "ru", resources: ["x = Икс"] });
+    expect(t.byId("x.nope")).toBe("x.nope");
+    expect(errors).toEqual(['missing x.nope: no attribute "nope" of "x" in ru or en']);
   });
 
   test("msg: defined ahead, translated where shown", () => {

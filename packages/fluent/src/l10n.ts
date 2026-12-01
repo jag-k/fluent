@@ -95,10 +95,10 @@ export class L10n {
 
   /** The message's value (or attribute, `id.attr`). */
   formatValue(message: Message, args?: Args): string {
-    const [id, attribute] = splitId(message.id);
+    const [, attribute] = splitId(message.id);
     // One part alone: the other parts' variables (not given here) can't fail it.
     const formatted = this.formatParts(message, args, attribute ?? null);
-    return attribute === undefined ? formatted.value : (formatted.attributes[attribute] ?? id);
+    return attribute === undefined ? formatted.value : (formatted.attributes[attribute] ?? message.id);
   }
 
   /** Value and attributes; with `only`, just that attribute (the value is left empty). */
@@ -131,11 +131,17 @@ export class L10n {
     const parts = only !== undefined ? [only] : [null, ...new Set([...attributesOf(translation), ...attributesOf(fromSource())])];
     const formatted: Formatted = { value: "", attributes: {} };
     for (const part of parts) {
-      const translated = this.render(this.bundle, translation, part, args, `${this.locale} ${id}`);
-      const fallback = translated?.ok ? undefined : this.render(this.fallback, fromSource(), part, args, `${this.sourceLocale} ${id}`);
+      const name = part === null ? id : `${id}.${part}`;
+      const translated = this.render(this.bundle, translation, part, args, `${this.locale} ${name}`);
+      const fallback = translated?.ok ? undefined : this.render(this.fallback, fromSource(), part, args, `${this.sourceLocale} ${name}`);
       // Neither formats cleanly: the translation, the variable's name in place, beats the source.
       const text = translated && (translated.ok || !fallback?.ok) ? translated.text : fallback?.text;
-      if (text === undefined) continue;
+      if (text === undefined) {
+        // Asked for by name (`t.byId("id.attr")`) and in neither language: as loud as a missing message.
+        if (part !== null && only !== undefined)
+          this.onError(`missing ${name}`, new Error(`no attribute "${part}" of "${id}" in ${this.locale} or ${this.sourceLocale}`));
+        continue;
+      }
       if (part === null) formatted.value = text;
       else formatted.attributes[part] = text;
     }
