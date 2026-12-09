@@ -92,6 +92,21 @@ Chain it if `prepare` already runs something (`"lefthook install && l10n setup-g
 
 After a merge the driver resolved, `@used` may be stale (one side's lines won). The next `l10n extract` rewrites it from the merged code, and `l10n check` reports it as out of date until then.
 
+The driver can't put the right lines there itself: Git merges each file on its own, and the merged code may not exist yet. To have them right after every merge, run `l10n extract` from Git's `post-merge` hook (after `git merge` and `git pull` without conflicts) and `post-rewrite` (after a rebase or `commit --amend`), then commit the catalogues it changed. With [lefthook](https://github.com/evilmartians/lefthook):
+
+```yaml
+post-merge:
+  commands:
+    l10n:
+      run: npx l10n extract
+post-rewrite:
+  commands:
+    l10n:
+      run: npx l10n extract
+```
+
+A merge with conflicts runs no `post-merge`: run `l10n extract` before committing it. With `used: "file"` there are no lines to fix.
+
 ### Check output in Git hooks
 
 - `l10n check --summary` gives warning totals by kind and file. Set `check.output: "summary"` for the same output by default.
