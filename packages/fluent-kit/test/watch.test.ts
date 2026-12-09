@@ -14,6 +14,22 @@ const config = defineConfig({
   catalogues: { app: { files: (l) => `locales/${l}.ftl`, generate: { "locales/en.ftl": [code({ include: ["src"], modules: { "./l10n": { t: ["t"] } } })] } } },
 });
 const app = (text: string) => `import { t } from "./l10n";\nexport const a = () => t("${text}");\n`;
+
+/**
+ * Writes `text` until `done`: a recursive watcher may be armed after
+ * `watch()` returns (FSEvents on macOS), so the first write can go unseen.
+ */
+async function writeUntil(path: string, text: string, done: () => boolean) {
+  for (const started = Date.now(); Date.now() - started < 10_000;) {
+    writeFileSync(path, text);
+    for (let wait = 0; wait < 10; wait++) {
+      if (done()) return;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+  }
+  expect(done(), `no run after writing ${path}`).toBe(true);
+}
+
 const catalogue = () => (existsSync(join(root, "locales/en.ftl")) ? readFileSync(join(root, "locales/en.ftl"), "utf8") : "");
 
 beforeEach(async () => {
@@ -30,15 +46,13 @@ test("a failed run is reported, the next change is extracted again", async () =>
   try {
     // The catalogue can't be written: a folder in its place.
     mkdirSync(join(root, "locales/en.ftl"), { recursive: true });
-    writeFileSync(join(root, "src/app.ts"), app("Two"));
-    await expect.poll(() => warnings.mock.calls.flat().join(" "), { timeout: 5000 }).toContain("extract --watch");
+    await writeUntil(join(root, "src/app.ts"), app("Two"), () => warnings.mock.calls.flat().join(" ").includes("extract --watch"));
     rmSync(join(root, "locales/en.ftl"), { recursive: true });
-    writeFileSync(join(root, "src/app.ts"), app("Three"));
-    await expect.poll(catalogue, { timeout: 5000 }).toContain("Three");
+    await writeUntil(join(root, "src/app.ts"), app("Three"), () => catalogue().includes("Three"));
     expect(runs.length).toBeGreaterThan(0);
   } finally {
     stop();
     await project.close();
     warnings.mockRestore();
   }
-});
+}, 30_000);
