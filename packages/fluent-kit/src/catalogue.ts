@@ -56,7 +56,12 @@ const firstFile = (text: string | undefined): string | undefined =>
  * end under a `## <file>` group. A generated message (`generated`: a
  * manifest, schemas) always takes the source's text, never `l10n-todo`.
  */
-export function updateSource(existing: string, messages: Map<string, Extracted>, where: string, problems: Problem[]): string {
+export interface SourceOptions {
+  /** `@used` as `file:line` (default), each file once, or none. */
+  used?: "line" | "file" | "none" | undefined;
+}
+
+export function updateSource(existing: string, messages: Map<string, Extracted>, where: string, problems: Problem[], options: SourceOptions = {}): string {
   const resource = parse(existing);
   const seen = new Set<string>();
   const body: ftl.Entry[] = [];
@@ -107,7 +112,7 @@ export function updateSource(existing: string, messages: Map<string, Extracted>,
       }
       todo = !found.generated;
     }
-    message.comment = comment(lines.human, todo, found);
+    message.comment = comment(lines.human, todo, found, options);
     body.push(message);
   }
   // New messages, by file then line.
@@ -118,12 +123,15 @@ export function updateSource(existing: string, messages: Map<string, Extracted>,
       problems.push({ level: "error", where: placeOf(item), message: `${item.id}: ${message}` });
       continue;
     }
-    message.comment = comment([], item.vars.size > 0 && !item.generated, item);
+    message.comment = comment([], item.vars.size > 0 && !item.generated, item, options);
     const file = item.places[0]?.file;
     let at = -1;
+    // A message's file: its first `@used`, else the `## file` group it's in (no `@used` written).
+    let group: string | undefined;
     for (let index = 0; index < body.length; index++) {
       const entry = body[index];
-      if (entry instanceof ftl.Message && firstFile(entry.comment?.content) === file) at = index;
+      if (entry instanceof ftl.GroupComment) group = entry.content.trim();
+      else if (entry instanceof ftl.Message && (firstFile(entry.comment?.content) ?? group) === file) at = index;
     }
     if (at >= 0) body.splice(at + 1, 0, message);
     else body.push(new ftl.GroupComment(file ?? ""), message);
@@ -132,7 +140,7 @@ export function updateSource(existing: string, messages: Map<string, Extracted>,
   return serialize(resource);
 }
 
-function comment(human: string[], todo: boolean, found: Extracted): ftl.Comment | null {
+function comment(human: string[], todo: boolean, found: Extracted, options: SourceOptions): ftl.Comment | null {
   // A generated message: the translator's note only (where it comes from is the file's business).
   if (found.generated) {
     const notes = [...human, ...found.notes];
@@ -144,7 +152,7 @@ function comment(human: string[], todo: boolean, found: Extracted): ftl.Comment 
     ...(found.context ? [`@context: ${found.context}`] : []),
     ...found.notes.flatMap((note) => note.split("\n").map((line) => `@note: ${line}`)),
     ...(found.vars.size ? [`@vars: ${[...found.vars].map(([name, type]) => `$${name} (${formatVarType(type)})`).join(", ")}`] : []),
-    `@used: ${found.places.map(placeText).join(", ")}`,
+    ...(options.used === "none" ? [] : [`@used: ${usedText(found.places, options.used)}`]),
     `@code: ${codeHash(found.text)}`,
   ];
   return new ftl.Comment(lines.join("\n"));
@@ -154,6 +162,10 @@ const compare = (a: Place | undefined, b: Place | undefined) => (a?.file ?? "").
 
 /** `file:line`, or the file alone when there's no line (a generated text's place: `manifest.json#settings.region.label`). */
 const placeText = (place: Place) => (place.line ? `${place.file}:${place.line}` : place.at ? `${place.file}#${place.at}` : place.file);
+
+/** `@used`: every place, or each file once (generated places as they are), in the order of use. */
+const usedText = (places: Place[], used: SourceOptions["used"]) =>
+  (used === "file" ? [...new Set(places.map((place) => (place.line ? place.file : placeText(place))))] : places.map(placeText)).join(", ");
 
 export const placeOf = (item: { places: Place[] }) => (item.places[0] ? placeText(item.places[0]) : "");
 

@@ -191,6 +191,8 @@ export const missing = t.byId("nope");
     expect(expectExit(dir, 2, ["--config", "missing.ts"])).toContain("config not found");
     await mkdir(join(dir, "empty"), { recursive: true });
     expect(expectExit(join(dir, "empty"), 2, ["check"])).toContain("no config");
+    // No config read, nothing to do outside a Git repository: safe in `prepare`.
+    expect(expectExit(join(dir, "empty"), 0, ["setup-git"])).toContain("not in a Git repository");
   });
 
   test("extract, the .d.ts typing t.byId, check, stamp, run", async () => {

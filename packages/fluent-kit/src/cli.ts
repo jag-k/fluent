@@ -3,6 +3,7 @@ import { t, localizeCli } from "./cli-l10n.js";
 import { readFileSync } from "node:fs";
 import { relative } from "node:path";
 import { changedWarnings, GitError, reportProblems } from "./check-output.js";
+import { MergeError, mergeFiles, setupGit, ATTRIBUTES_LINE } from "./merge.js";
 import { ConfigError, configsIn, Project, StampError } from "./project.js";
 
 /**
@@ -13,6 +14,7 @@ import { ConfigError, configsIn, Project, StampError } from "./project.js";
  * source catalogues on disk (fast; a build output, not committed: run before
  * a typecheck). `l10n stamp <locale> [id…]`: translations marked as made
  * from the current source. `l10n prune`: remove unused and obsolete messages.
+ * `l10n merge` (a Git merge driver, no config read) and `l10n setup-git`.
  * Config: the first of `l10n.config.{ts,mts,js,mjs}` in the working directory (the others ignored with a warning), or `--config <path>`.
  * Exit codes: 0 done, 1 problems found, 2 usage, config or Git errors.
  */
@@ -23,6 +25,8 @@ const FLAGS: Record<string, readonly string[]> = {
   types: [],
   stamp: ["--all"],
   prune: ["--dry-run"],
+  merge: [],
+  "setup-git": ["--command"],
 };
 
 const usage = (message: string): never => {
@@ -69,6 +73,11 @@ Commands:
     --all            explicitly stamp all translations for the locale
   prune              remove unused source messages and obsolete translations
     --dry-run        list removals without writing files
+  merge <base> <ours> <theirs> [marker-size] [path]
+                     Git merge driver for .ftl files: resolves conflicts
+                     that differ only in @used lines
+  setup-git          set up that driver in this repository's Git config
+    --command=<cmd>  how Git runs l10n (default: node_modules/.bin/l10n)
 { "" }
 Options:
   --config <path>    the config file (default: the first of l10n.config.{ "{" }ts,mts,js,mjs{ "}" }
@@ -103,7 +112,12 @@ Exit codes: 0 done, 1 problems found, 2 usage, config or Git error.`,
   const command = positional[0] ?? "extract";
   const changedOptions = rest.filter((arg) => arg === "--changed" || arg.startsWith("--changed="));
   const changedRef = changedOptions[0]?.match(/^--changed=(.*)$/s)?.[1];
-  const flags = new Set(rest.filter((arg) => arg.startsWith("-")).map((arg) => (arg.startsWith("--changed=") ? "--changed" : (ALIASES[arg] ?? arg))));
+  const commandOptions = rest.filter((arg) => arg.startsWith("--command="));
+  const flags = new Set(
+    rest
+      .filter((arg) => arg.startsWith("-"))
+      .map((arg) => (arg.startsWith("--changed=") ? "--changed" : arg.startsWith("--command=") ? "--command" : (ALIASES[arg] ?? arg))),
+  );
   const known = FLAGS[command] ?? usage(t({ id: "cli-unknown-command", msg: 'unknown command "{ $command }"' }, { command }));
   for (const flag of flags)
     if (!known.includes(flag)) usage(t({ id: "cli-unknown-option", msg: 'unknown option "{ $flag }" for "{ $command }"' }, { flag, command }));
@@ -116,8 +130,54 @@ Exit codes: 0 done, 1 problems found, 2 usage, config or Git error.`,
   const ids = positional.slice(2);
   if (command === "stamp" && !locale) usage(t({ id: "cli-stamp-locale", msg: "stamp needs a locale: l10n stamp <locale> [id…]" }));
   if (command === "stamp" && flags.has("--all") && ids.length) usage(t({ id: "cli-stamp-all-with-ids", msg: "--all and message ids don't go together" }));
-  if (command !== "stamp" && positional.length > 1)
+  const maxArguments = command === "stamp" ? Infinity : command === "merge" ? 6 : 1;
+  if (positional.length > maxArguments)
     usage(t({ id: "cli-unexpected-argument", msg: 'unexpected argument "{ $argument }"' }, { argument: positional.at(-1)! }));
+
+  // Neither reads the config: Git runs `merge` wherever, `setup-git` runs in `prepare`.
+  if (command === "merge") {
+    const [, base, ours, theirs, size] = positional;
+    if (theirs === undefined) usage(t({ id: "cli-merge-arguments", msg: "merge needs three files: l10n merge <base> <ours> <theirs> [marker-size] [path]" }));
+    const markerSize = size === undefined ? 7 : Number(size);
+    if (!Number.isInteger(markerSize) || markerSize < 1)
+      usage(t({ id: "cli-merge-marker-size", msg: 'the marker size must be a positive whole number, not "{ $size }"' }, { size: size! }));
+    try {
+      process.exitCode = mergeFiles(base!, ours!, theirs!, markerSize);
+    } catch (error) {
+      if (!(error instanceof MergeError)) throw error;
+      console.error(`l10n: ${positional[5] ?? ours}: ${error.message}`);
+      process.exitCode = 2;
+    }
+    return;
+  }
+  if (command === "setup-git") {
+    const custom = commandOptions.at(-1)?.slice("--command=".length);
+    if (commandOptions.length > 1 || custom === "") usage(t({ id: "cli-setup-git-command", msg: "use --command=<cmd> once" }));
+    try {
+      const result = setupGit(process.cwd(), custom);
+      if (!result.repository) {
+        console.log(t({ id: "cli-setup-git-no-repository", msg: "[l10n] not in a Git repository: merge driver not set up" }));
+        return;
+      }
+      console.log(t({ id: "cli-setup-git-done", msg: "[l10n] Git merge driver l10n: { $driver }" }, { driver: result.driver }));
+      if (!result.attributes)
+        console.log(
+          t(
+            {
+              id: "cli-setup-git-attributes",
+              msg: "[l10n] no .gitattributes line uses it yet; add one for your catalogues, such as:\n{ $line }",
+              comment: "Keep the .gitattributes line as written.",
+            },
+            { line: ATTRIBUTES_LINE },
+          ),
+        );
+    } catch (error) {
+      if (!(error instanceof MergeError)) throw error;
+      console.error(`l10n: ${error.message}`);
+      process.exitCode = 2;
+    }
+    return;
+  }
 
   if (config === undefined) {
     const [used, ...ignored] = configsIn(process.cwd()).map((path) => relative(process.cwd(), path));

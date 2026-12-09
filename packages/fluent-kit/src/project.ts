@@ -578,7 +578,7 @@ export class Project {
           });
         const extracted = await this.extracted(catalogue, file, problems);
         for (const [id, item] of extracted) all.set(id, item);
-        const text = updateSource(read(resolve(this.root, file.path)) ?? "", extracted, file.path, problems);
+        const text = updateSource(read(resolve(this.root, file.path)) ?? "", extracted, file.path, problems, { used: this.config.used });
         written.set(resolve(this.root, file.path), { path: file.path, text });
       }
       extractedBy.set(catalogue.name, all);

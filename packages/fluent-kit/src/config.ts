@@ -143,6 +143,11 @@ export interface CheckLevels {
 
 export interface L10nConfig<L extends string = string> extends Layout<L, CatalogueConfig<L>> {
   check?: CheckLevels | undefined;
+  /**
+   * What `@used` lists: each place as `file:line` (`"line"`, the default), each file once (`"file"`: moving code then
+   * changes no catalogue, so branches merge without conflicts on these lines), or nothing (`"none"`: no `@used`).
+   */
+  used?: "line" | "file" | "none" | undefined;
   plugins?: readonly Plugin[] | undefined;
 }
 
@@ -186,6 +191,7 @@ export function resolveConfig(config: L10nConfig) {
       unused: config.check?.unused ?? "warn",
       hardcoded: config.check?.hardcoded ?? "warn",
     } satisfies Required<{ [Key in keyof CheckLevels]: NonNullable<CheckLevels[Key]> }>,
+    used: config.used ?? "line",
     runtime: runtimeOf(config),
     plugins: config.plugins ?? [],
   };

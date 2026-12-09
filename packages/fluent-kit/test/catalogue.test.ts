@@ -39,6 +39,45 @@ import-where = Where the { $app } data is
 `);
   });
 
+  test('used: "file": each file once, in the order of use; a generated place as it is', () => {
+    const places = [
+      { file: "src/b.tsx", line: 9 },
+      { file: "src/a.tsx", line: 2 },
+      { file: "src/b.tsx", line: 1 },
+      { file: "manifest.json", line: 0, at: "settings.title" },
+    ];
+    const messages = new Map([["title", { ...item("title", "Title"), places }]]);
+    const text = (used?: "line" | "file") => updateSource("", messages, "en/ui.ftl", [], { used });
+    expect(text("file")).toContain("# @used: src/b.tsx, src/a.tsx, manifest.json#settings.title\n");
+    expect(text()).toContain("# @used: src/b.tsx:9, src/a.tsx:2, src/b.tsx:1, manifest.json#settings.title\n");
+    // Grouped by the first file all the same.
+    expect(text("file")).toMatch(/^## src\/b\.tsx\n/);
+  });
+
+  test('used: "none": no @used; a new message still joins its file\'s group', () => {
+    const problems: Problem[] = [];
+    const update = (existing: string, items: Extracted[]) =>
+      updateSource(existing, new Map(items.map((entry) => [entry.id, entry])), "en/ui.ftl", problems, { used: "none" });
+    const other = { ...item("other", "Other"), places: [{ file: "src/b.tsx", line: 1 }] };
+    const first = update("", [item("one", "One", 1), other]);
+    expect(first).not.toContain("@used");
+    const second = update(first, [item("one", "One", 1), other, item("two", "Two", 5)]);
+    expect(second).toBe(`## src/a.tsx
+
+# @code: ${codeHash("One")}
+one = One
+
+# @code: ${codeHash("Two")}
+two = Two
+
+## src/b.tsx
+
+# @code: ${codeHash("Other")}
+other = Other
+`);
+    expect(problems).toEqual([]);
+  });
+
   test("the context goes to the translator (@context)", () => {
     const { text } = run("", [{ ...item(messageId("Check", "a verb"), "Check"), context: "a verb" }]);
     expect(text).toContain("# @context: a verb\n");

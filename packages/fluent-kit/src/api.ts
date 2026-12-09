@@ -26,7 +26,7 @@ export function createProject(options: ProjectOptions = {}): Promise<Project> {
   return Project.load(cwd, extract, config);
 }
 
-export { codeHash, type Extracted, updateSource } from "./catalogue.js";
+export { codeHash, type Extracted, type SourceOptions, updateSource } from "./catalogue.js";
 export { type CatalogueTexts, checkCatalogue, stampTranslation } from "./check.js";
 export { isCodeSource, resolveConfig } from "./config.js";
 export { catalogueTypes } from "./generate.js";

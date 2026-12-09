@@ -81,6 +81,16 @@ with "out of date" means: run `l10n extract` (or the dev server with
   directly`**: rewrite the call (`fluent-texts` skill).
 - **`out of date: run l10n extract`**: run it and commit the result.
 
+## Merge conflicts in catalogues
+
+Conflicts on `# @used:` lines alone come from code moving on both branches.
+With `merge=l10n` in `.gitattributes` and `l10n setup-git` run (usually in
+`prepare`), Git resolves them; `used: "file"` in the config avoids most of
+them. Otherwise resolve them by hand however you like (keep either side's
+`@used`), then run `l10n extract`: it rewrites `@used` from the merged code.
+Conflicts in message values or other comments are real: resolve them as
+text.
+
 ## Config
 
 `l10n.config.ts` (or `.mts`, `.js`, `.mjs`; the first wins, `--config <path>`

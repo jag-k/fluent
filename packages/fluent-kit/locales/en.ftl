@@ -1,7 +1,7 @@
 ## packages/fluent-kit/src/catalogue.ts
 
 # @vars: $id (string)
-# @used: packages/fluent-kit/src/catalogue.ts:86
+# @used: packages/fluent-kit/src/catalogue.ts:91
 # @code: 2a8n1mwn
 catalogue-dropped = { $id }: no source gives it, dropped (a generated file belongs to its sources: write it in another file)
 
@@ -240,24 +240,24 @@ check-missing = { $id }: missing
 ## packages/fluent-kit/src/cli.ts
 
 # @vars: $message (string)
-# @used: packages/fluent-kit/src/cli.ts:29
+# @used: packages/fluent-kit/src/cli.ts:33
 # @code: 1q4ars70
 cli-usage-error =
     l10n: { $message }
     Run "l10n --help" for usage.
 
-# @used: packages/fluent-kit/src/cli.ts:33
+# @used: packages/fluent-kit/src/cli.ts:37
 # @code: 19w2i2iw
 cli-config-path = --config needs a path
 
 # @vars: $error (string)
-# @used: packages/fluent-kit/src/cli.ts:40
+# @used: packages/fluent-kit/src/cli.ts:44
 # @code: 24v6bxoa
 cli-locale-load-error = l10n: cannot load CLI translations: { $error }
 
 # @note: Keep command and option names and config filenames as written.
-# @used: packages/fluent-kit/src/cli.ts:51
-# @code: 0hs13pu6
+# @used: packages/fluent-kit/src/cli.ts:55
+# @code: 07qsm9io
 cli-help =
     Usage: l10n <command> [options]
     { "" }
@@ -277,6 +277,11 @@ cli-help =
         --all            explicitly stamp all translations for the locale
       prune              remove unused source messages and obsolete translations
         --dry-run        list removals without writing files
+      merge <base> <ours> <theirs> [marker-size] [path]
+                         Git merge driver for .ftl files: resolves conflicts
+                         that differ only in @used lines
+      setup-git          set up that driver in this repository's Git config
+        --command=<cmd>  how Git runs l10n (default: node_modules/.bin/l10n)
     { "" }
     Options:
       --config <path>    the config file (default: the first of l10n.config.{ "{" }ts,mts,js,mjs{ "}" }
@@ -287,135 +292,164 @@ cli-help =
     Exit codes: 0 done, 1 problems found, 2 usage, config or Git error.
 
 # @vars: $command (string)
-# @used: packages/fluent-kit/src/cli.ts:107
+# @used: packages/fluent-kit/src/cli.ts:121
 # @code: 0pyveoms
 cli-unknown-command = unknown command "{ $command }"
 
 # @vars: $flag (string), $command (string)
-# @used: packages/fluent-kit/src/cli.ts:109
+# @used: packages/fluent-kit/src/cli.ts:123
 # @code: 1vxt0ng5
 cli-unknown-option = unknown option "{ $flag }" for "{ $command }"
 
-# @used: packages/fluent-kit/src/cli.ts:110
+# @used: packages/fluent-kit/src/cli.ts:124
 # @code: 0jdmh2js
 cli-full-without-watch = --full only goes with --watch
 
-# @used: packages/fluent-kit/src/cli.ts:111
+# @used: packages/fluent-kit/src/cli.ts:125
 # @code: 261ve57a
 cli-check-with-watch = --check and --watch don't go together
 
-# @used: packages/fluent-kit/src/cli.ts:112
+# @used: packages/fluent-kit/src/cli.ts:126
 # @code: 22dko6vz
 cli-changed-option = use --changed or --changed=<ref> once
 
-# @used: packages/fluent-kit/src/cli.ts:114
+# @used: packages/fluent-kit/src/cli.ts:128
 # @code: 0fh3vkz9
 cli-output-option = choose one of --summary, --verbose and --changed
 
-# @used: packages/fluent-kit/src/cli.ts:117
+# @used: packages/fluent-kit/src/cli.ts:131
 # @code: 26wxdgee
 cli-stamp-locale = stamp needs a locale: l10n stamp <locale> [id…]
 
-# @used: packages/fluent-kit/src/cli.ts:118
+# @used: packages/fluent-kit/src/cli.ts:132
 # @code: 0rvg08hc
 cli-stamp-all-with-ids = --all and message ids don't go together
 
 # @vars: $argument (string)
-# @used: packages/fluent-kit/src/cli.ts:120
+# @used: packages/fluent-kit/src/cli.ts:135
 # @code: 01dsw50m
 cli-unexpected-argument = unexpected argument "{ $argument }"
 
 # @vars: $used (string), $ignored (string)
-# @used: packages/fluent-kit/src/cli.ts:126
+# @used: packages/fluent-kit/src/cli.ts:186
 # @code: 1x0cp5yo
 cli-config-ignored = l10n: using { $used }; ignored { $ignored } (pass --config to choose)
 
 # @vars: $mode (string), $count (number)
-# @used: packages/fluent-kit/src/cli.ts:152
+# @used: packages/fluent-kit/src/cli.ts:212
 # @code: 1rzzeij9
 cli-watching = [l10n] watching ({ $mode }); { $count } file(s) written
 
-# @used: packages/fluent-kit/src/cli.ts:156
+# @used: packages/fluent-kit/src/cli.ts:216
 # @code: 06biophs
 cli-watch-full = every file typed on every run
 
-# @used: packages/fluent-kit/src/cli.ts:157
+# @used: packages/fluent-kit/src/cli.ts:217
 # @code: 1qiiqzlq
 cli-watch-incremental = only changed files typed again
 
 # @vars: $files (string), $ms (string)
-# @used: packages/fluent-kit/src/cli.ts:165
+# @used: packages/fluent-kit/src/cli.ts:225
 # @code: 28gmtdx6
 cli-watch-result = [l10n] { $files } ({ $ms } ms)
 
-# @used: packages/fluent-kit/src/cli.ts:167
+# @used: packages/fluent-kit/src/cli.ts:227
 # @code: 1ksg77ep
 cli-watch-no-changes = nothing changed
 
 # @vars: $files (string)
-# @used: packages/fluent-kit/src/cli.ts:179
+# @used: packages/fluent-kit/src/cli.ts:239
 # @code: 29p35v0l
 cli-extract-written = written: { $files }
 
-# @used: packages/fluent-kit/src/cli.ts:179
+# @used: packages/fluent-kit/src/cli.ts:239
 # @code: 1x5y57qe
 cli-extract-up-to-date = up to date
 
 # @vars: $status (string)
-# @used: packages/fluent-kit/src/cli.ts:188
+# @used: packages/fluent-kit/src/cli.ts:248
 # @code: 2fwcwotm
 cli-types-status = [l10n] types { $status }
 
 # @vars: $files (string)
-# @used: packages/fluent-kit/src/cli.ts:192
+# @used: packages/fluent-kit/src/cli.ts:252
 # @code: 29p35v0l
 types-written = written: { $files }
 
-# @used: packages/fluent-kit/src/cli.ts:193
+# @used: packages/fluent-kit/src/cli.ts:253
 # @code: 1x5y57qe
 types-up-to-date = up to date
 
 # @note: The count is the number of stamps that will change. The locale is the target translation locale.
 # @vars: $count (number), $locale (string)
-# @used: packages/fluent-kit/src/cli.ts:202
+# @used: packages/fluent-kit/src/cli.ts:262
 # @code: 104dfan3
 cli-stamping = [l10n] stamping { $count } translation(s) in { $locale }
 
 # @vars: $message (string)
-# @used: packages/fluent-kit/src/cli.ts:213
+# @used: packages/fluent-kit/src/cli.ts:273
 # @code: 1xs41nzu
 cli-stamp-warning = warn: { $message }; pass message ids to stamp only selected translations, or --all to confirm bulk stamping
 
 # @vars: $files (string)
-# @used: packages/fluent-kit/src/cli.ts:224
+# @used: packages/fluent-kit/src/cli.ts:284
 # @code: 018c6bqo
 cli-stamped = [l10n] stamped: { $files }
 
-# @used: packages/fluent-kit/src/cli.ts:224
+# @used: packages/fluent-kit/src/cli.ts:284
 # @code: 1t0gfv4n
 stamp-no-changes = nothing
 
-# @used: packages/fluent-kit/src/cli.ts:229
+# @used: packages/fluent-kit/src/cli.ts:289
 # @code: 0yqei6fq
 cli-prune-planned = would remove
 
-# @used: packages/fluent-kit/src/cli.ts:229
+# @used: packages/fluent-kit/src/cli.ts:289
 # @code: 1v7tpn74
 cli-prune-removed = removed
 
 # @vars: $action (string), $path (string), $id (string)
-# @used: packages/fluent-kit/src/cli.ts:231
+# @used: packages/fluent-kit/src/cli.ts:291
 # @code: 09atq2o0
 cli-prune-unused = [l10n] { $action } { $path }: { $id } (unused)
 
 # @vars: $action (string), $path (string), $id (string)
-# @used: packages/fluent-kit/src/cli.ts:233
+# @used: packages/fluent-kit/src/cli.ts:293
 # @code: 227l9l6e
 cli-prune-obsolete = [l10n] { $action } { $path }: { $id } (obsolete)
 
-# @used: packages/fluent-kit/src/cli.ts:235
+# @used: packages/fluent-kit/src/cli.ts:295
 # @code: 0hp6n7uf
 cli-prune-empty = [l10n] nothing to prune
+
+# @used: packages/fluent-kit/src/cli.ts:140
+# @code: 04e9fe8u
+cli-merge-arguments = merge needs three files: l10n merge <base> <ours> <theirs> [marker-size] [path]
+
+# @vars: $size (string)
+# @used: packages/fluent-kit/src/cli.ts:143
+# @code: 141phx34
+cli-merge-marker-size = the marker size must be a positive whole number, not "{ $size }"
+
+# @used: packages/fluent-kit/src/cli.ts:155
+# @code: 1cebid7c
+cli-setup-git-command = use --command=<cmd> once
+
+# @used: packages/fluent-kit/src/cli.ts:159
+# @code: 020gwr65
+cli-setup-git-no-repository = [l10n] not in a Git repository: merge driver not set up
+
+# @vars: $driver (string)
+# @used: packages/fluent-kit/src/cli.ts:162
+# @code: 1asitzjb
+cli-setup-git-done = [l10n] Git merge driver l10n: { $driver }
+
+# @note: Keep the .gitattributes line as written.
+# @vars: $line ("*.ftl merge=l10n")
+# @used: packages/fluent-kit/src/cli.ts:165
+# @code: 1w0x57a0
+cli-setup-git-attributes = [l10n] no .gitattributes line uses it yet; add one for your catalogues, such as:
+    { $line }
 
 ## packages/fluent-kit/src/ftl.ts
 
@@ -549,3 +583,20 @@ check-nonliteral-id = { $part }: not a literal id: narrow the part to a union of
 # @used: packages/fluent-kit/src/uses.ts:116
 # @code: 05ynmorv
 check-unused = { $id }: unused (no code names it)
+
+## packages/fluent-kit/src/merge.ts
+
+# @vars: $error (string)
+# @used: packages/fluent-kit/src/merge.ts:97
+# @code: 10kxnlfc
+merge-git-missing = cannot run git: { $error }
+
+# @vars: $error (string)
+# @used: packages/fluent-kit/src/merge.ts:114
+# @code: 17yrv0wc
+merge-failed = git merge-file failed: { $error }
+
+# @vars: $key ("merge.l10n.driver" | "merge.l10n.name"), $error (string)
+# @used: packages/fluent-kit/src/merge.ts:157
+# @code: 1039xx88
+setup-git-config-failed = git config { $key } failed: { $error }

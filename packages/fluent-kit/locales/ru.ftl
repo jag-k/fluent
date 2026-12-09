@@ -3,7 +3,7 @@
 ## packages/fluent-kit/src/catalogue.ts
 
 # @vars: $id (string)
-# @used: packages/fluent-kit/src/catalogue.ts:86
+# @used: packages/fluent-kit/src/catalogue.ts:91
 # en: { $id }: no source gives it, dropped (a generated file belongs to its sources: write it in another file)
 catalogue-dropped = { $id }: запись будет удалена, так как её нет в источниках. Перенесите рукописную запись в другой файл
 
@@ -247,24 +247,24 @@ check-missing = { $id }: перевод отсутствует
 ## packages/fluent-kit/src/cli.ts
 
 # @vars: $message (string)
-# @used: packages/fluent-kit/src/cli.ts:29
+# @used: packages/fluent-kit/src/cli.ts:33
 # en: l10n: { $message }
 # en: Run "l10n --help" for usage.
 cli-usage-error =
     l10n: { $message }
     Справка доступна по команде "l10n --help".
 
-# @used: packages/fluent-kit/src/cli.ts:33
+# @used: packages/fluent-kit/src/cli.ts:37
 # en: --config needs a path
 cli-config-path = для --config нужен путь к файлу
 
 # @vars: $error (string)
-# @used: packages/fluent-kit/src/cli.ts:40
+# @used: packages/fluent-kit/src/cli.ts:44
 # en: l10n: cannot load CLI translations: { $error }
 cli-locale-load-error = l10n: не удалось загрузить переводы CLI: { $error }
 
 # @note: Keep command and option names and config filenames as written.
-# @used: packages/fluent-kit/src/cli.ts:51
+# @used: packages/fluent-kit/src/cli.ts:55
 # en: Usage: l10n <command> [options]
 # en: { "" }
 # en: Commands:
@@ -283,6 +283,11 @@ cli-locale-load-error = l10n: не удалось загрузить перев�
 # en:     --all            explicitly stamp all translations for the locale
 # en:   prune              remove unused source messages and obsolete translations
 # en:     --dry-run        list removals without writing files
+# en:   merge <base> <ours> <theirs> [marker-size] [path]
+# en:                      Git merge driver for .ftl files: resolves conflicts
+# en:                      that differ only in @used lines
+# en:   setup-git          set up that driver in this repository's Git config
+# en:     --command=<cmd>  how Git runs l10n (default: node_modules/.bin/l10n)
 # en: { "" }
 # en: Options:
 # en:   --config <path>    the config file (default: the first of l10n.config.{ "{" }ts,mts,js,mjs{ "}" }
@@ -311,6 +316,11 @@ cli-help =
         --all              явно отметить все переводы локали
       prune                удалить неиспользуемые исходники и устаревшие переводы
         --dry-run          показать, что будет удалено
+      merge <base> <ours> <theirs> [marker-size] [path]
+                           драйвер слияния Git для .ftl: разрешает конфликты,
+                           в которых различаются только строки @used
+      setup-git            настроить этот драйвер в конфигурации Git репозитория
+        --command=<cmd>    как Git запускает l10n (по умолчанию node_modules/.bin/l10n)
     { "" }
     Параметры:
       --config <path>      файл конфигурации (по умолчанию первый из l10n.config.{ "{" }ts,mts,js,mjs{ "}" }
@@ -321,97 +331,97 @@ cli-help =
     Коды выхода: 0 — успех, 1 — найдены проблемы, 2 — ошибка вызова, конфигурации или Git.
 
 # @vars: $command (string)
-# @used: packages/fluent-kit/src/cli.ts:107
+# @used: packages/fluent-kit/src/cli.ts:121
 # en: unknown command "{ $command }"
 cli-unknown-command = неизвестная команда "{ $command }"
 
 # @vars: $flag (string), $command (string)
-# @used: packages/fluent-kit/src/cli.ts:109
+# @used: packages/fluent-kit/src/cli.ts:123
 # en: unknown option "{ $flag }" for "{ $command }"
 cli-unknown-option = неизвестный параметр "{ $flag }" для команды "{ $command }"
 
-# @used: packages/fluent-kit/src/cli.ts:110
+# @used: packages/fluent-kit/src/cli.ts:124
 # en: --full only goes with --watch
 cli-full-without-watch = --full можно указать только вместе с --watch
 
-# @used: packages/fluent-kit/src/cli.ts:111
+# @used: packages/fluent-kit/src/cli.ts:125
 # en: --check and --watch don't go together
 cli-check-with-watch = --check и --watch нельзя указать вместе
 
-# @used: packages/fluent-kit/src/cli.ts:112
+# @used: packages/fluent-kit/src/cli.ts:126
 # en: use --changed or --changed=<ref> once
 cli-changed-option = укажите --changed или --changed=<ref> один раз
 
-# @used: packages/fluent-kit/src/cli.ts:114
+# @used: packages/fluent-kit/src/cli.ts:128
 # en: choose one of --summary, --verbose and --changed
 cli-output-option = выберите один параметр: --summary, --verbose или --changed
 
-# @used: packages/fluent-kit/src/cli.ts:117
+# @used: packages/fluent-kit/src/cli.ts:131
 # en: stamp needs a locale: l10n stamp <locale> [id…]
 cli-stamp-locale = укажите локаль: l10n stamp <locale> [id…]
 
-# @used: packages/fluent-kit/src/cli.ts:118
+# @used: packages/fluent-kit/src/cli.ts:132
 # en: --all and message ids don't go together
 cli-stamp-all-with-ids = --all нельзя использовать вместе с ID сообщений
 
 # @vars: $argument (string)
-# @used: packages/fluent-kit/src/cli.ts:120
+# @used: packages/fluent-kit/src/cli.ts:135
 # en: unexpected argument "{ $argument }"
 cli-unexpected-argument = неожиданный аргумент "{ $argument }"
 
 # @vars: $used (string), $ignored (string)
-# @used: packages/fluent-kit/src/cli.ts:126
+# @used: packages/fluent-kit/src/cli.ts:186
 # en: l10n: using { $used }; ignored { $ignored } (pass --config to choose)
 cli-config-ignored = l10n: выбран { $used }; пропущены { $ignored } (выберите файл через --config)
 
 # @vars: $mode (string), $count (number)
-# @used: packages/fluent-kit/src/cli.ts:152
+# @used: packages/fluent-kit/src/cli.ts:212
 # en: [l10n] watching ({ $mode }); { $count } file(s) written
 cli-watching = [l10n] отслеживаем изменения ({ $mode }); записано файлов: { $count }
 
-# @used: packages/fluent-kit/src/cli.ts:156
+# @used: packages/fluent-kit/src/cli.ts:216
 # en: every file typed on every run
 cli-watch-full = типы во всех файлах определяются заново
 
-# @used: packages/fluent-kit/src/cli.ts:157
+# @used: packages/fluent-kit/src/cli.ts:217
 # en: only changed files typed again
 cli-watch-incremental = типы определяются заново только в изменённых файлах
 
 # @vars: $files (string), $ms (string)
-# @used: packages/fluent-kit/src/cli.ts:165
+# @used: packages/fluent-kit/src/cli.ts:225
 # en: [l10n] { $files } ({ $ms } ms)
 cli-watch-result = [l10n] { $files } ({ $ms } мс)
 
-# @used: packages/fluent-kit/src/cli.ts:167
+# @used: packages/fluent-kit/src/cli.ts:227
 # en: nothing changed
 cli-watch-no-changes = изменений нет
 
 # @vars: $files (string)
-# @used: packages/fluent-kit/src/cli.ts:179
+# @used: packages/fluent-kit/src/cli.ts:239
 # en: written: { $files }
 cli-extract-written = записано: { $files }
 
-# @used: packages/fluent-kit/src/cli.ts:179
+# @used: packages/fluent-kit/src/cli.ts:239
 # en: up to date
 cli-extract-up-to-date = файлы актуальны
 
 # @vars: $status (string)
-# @used: packages/fluent-kit/src/cli.ts:188
+# @used: packages/fluent-kit/src/cli.ts:248
 # en: [l10n] types { $status }
 cli-types-status = [l10n] типы { $status }
 
 # @vars: $files (string)
-# @used: packages/fluent-kit/src/cli.ts:192
+# @used: packages/fluent-kit/src/cli.ts:252
 # en: written: { $files }
 types-written = записаны: { $files }
 
-# @used: packages/fluent-kit/src/cli.ts:193
+# @used: packages/fluent-kit/src/cli.ts:253
 # en: up to date
 types-up-to-date = актуальны
 
 # @note: The count is the number of stamps that will change. The locale is the target translation locale.
 # @vars: $count (number), $locale (string)
-# @used: packages/fluent-kit/src/cli.ts:202
+# @used: packages/fluent-kit/src/cli.ts:262
 # en: [l10n] stamping { $count } translation(s) in { $locale }
 cli-stamping = [l10n] Локаль { $locale }. { $count ->
         [one] Будет отмечен { $count } перевод
@@ -421,40 +431,70 @@ cli-stamping = [l10n] Локаль { $locale }. { $count ->
     }
 
 # @vars: $message (string)
-# @used: packages/fluent-kit/src/cli.ts:213
+# @used: packages/fluent-kit/src/cli.ts:273
 # en: warn: { $message }; pass message ids to stamp only selected translations, or --all to confirm bulk stamping
 cli-stamp-warning = предупреждение: { $message }. Укажите ID проверенных переводов или подтвердите массовую отметку через --all
 
 # @vars: $files (string)
-# @used: packages/fluent-kit/src/cli.ts:224
+# @used: packages/fluent-kit/src/cli.ts:284
 # en: [l10n] stamped: { $files }
 cli-stamped = [l10n] обновлены отметки: { $files }
 
-# @used: packages/fluent-kit/src/cli.ts:224
+# @used: packages/fluent-kit/src/cli.ts:284
 # en: nothing
 stamp-no-changes = изменений нет
 
-# @used: packages/fluent-kit/src/cli.ts:229
+# @used: packages/fluent-kit/src/cli.ts:289
 # en: would remove
 cli-prune-planned = будет удалено
 
-# @used: packages/fluent-kit/src/cli.ts:229
+# @used: packages/fluent-kit/src/cli.ts:289
 # en: removed
 cli-prune-removed = удалено
 
 # @vars: $action (string), $path (string), $id (string)
-# @used: packages/fluent-kit/src/cli.ts:231
+# @used: packages/fluent-kit/src/cli.ts:291
 # en: [l10n] { $action } { $path }: { $id } (unused)
 cli-prune-unused = [l10n] { $action } { $path }: { $id } (не используется)
 
 # @vars: $action (string), $path (string), $id (string)
-# @used: packages/fluent-kit/src/cli.ts:233
+# @used: packages/fluent-kit/src/cli.ts:293
 # en: [l10n] { $action } { $path }: { $id } (obsolete)
 cli-prune-obsolete = [l10n] { $action } { $path }: { $id } (устарел)
 
-# @used: packages/fluent-kit/src/cli.ts:235
+# @used: packages/fluent-kit/src/cli.ts:295
 # en: [l10n] nothing to prune
 cli-prune-empty = [l10n] удалять нечего
+
+# @used: packages/fluent-kit/src/cli.ts:140
+# en: merge needs three files: l10n merge <base> <ours> <theirs> [marker-size] [path]
+cli-merge-arguments = merge нужны три файла: l10n merge <base> <ours> <theirs> [marker-size] [path]
+
+# @vars: $size (string)
+# @used: packages/fluent-kit/src/cli.ts:143
+# en: the marker size must be a positive whole number, not "{ $size }"
+cli-merge-marker-size = размер маркера должен быть целым положительным числом, а не "{ $size }"
+
+# @used: packages/fluent-kit/src/cli.ts:155
+# en: use --command=<cmd> once
+cli-setup-git-command = укажите --command=<cmd> один раз
+
+# @used: packages/fluent-kit/src/cli.ts:159
+# en: [l10n] not in a Git repository: merge driver not set up
+cli-setup-git-no-repository = [l10n] не репозиторий Git: драйвер слияния не настроен
+
+# @vars: $driver (string)
+# @used: packages/fluent-kit/src/cli.ts:162
+# en: [l10n] Git merge driver l10n: { $driver }
+cli-setup-git-done = [l10n] драйвер слияния Git l10n: { $driver }
+
+# @note: Keep the .gitattributes line as written.
+# @vars: $line ("*.ftl merge=l10n")
+# @used: packages/fluent-kit/src/cli.ts:165
+# en: [l10n] no .gitattributes line uses it yet; add one for your catalogues, such as:
+# en: { $line }
+cli-setup-git-attributes = [l10n] ни одна строка .gitattributes его пока не использует; добавьте строку для своих каталогов, например:
+    { $line }
 
 ## packages/fluent-kit/src/ftl.ts
 
@@ -588,3 +628,20 @@ check-nonliteral-id = { $part }: ID не является литералом. С
 # @used: packages/fluent-kit/src/uses.ts:116
 # en: { $id }: unused (no code names it)
 check-unused = { $id }: не используется (в коде нет обращений к записи)
+
+## packages/fluent-kit/src/merge.ts
+
+# @vars: $error (string)
+# @used: packages/fluent-kit/src/merge.ts:97
+# en: cannot run git: { $error }
+merge-git-missing = не удалось запустить git: { $error }
+
+# @vars: $error (string)
+# @used: packages/fluent-kit/src/merge.ts:114
+# en: git merge-file failed: { $error }
+merge-failed = git merge-file завершился с ошибкой: { $error }
+
+# @vars: $key ("merge.l10n.driver" | "merge.l10n.name"), $error (string)
+# @used: packages/fluent-kit/src/merge.ts:157
+# en: git config { $key } failed: { $error }
+setup-git-config-failed = git config { $key } завершился с ошибкой: { $error }

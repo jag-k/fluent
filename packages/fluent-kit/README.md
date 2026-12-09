@@ -49,13 +49,15 @@ l10n check       # fails when something is missing, stale or broken
 
 ## Commands
 
-| Command                     | What it does                                                                                                                                                                                                                       |
-| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `l10n extract`              | Writes the generated catalogues and outputs from the code. `--check` writes nothing and exits 1 if anything would change; `--watch` keeps running (`--full` types every file on every run); `--no-types` skips the TypeScript API. |
-| `l10n check`                | Checks that extraction is up to date, then checks every catalogue and translation.                                                                                                                                                 |
-| `l10n types`                | Writes only the `.d.ts`, from the catalogues on disk. It is fast: run it before a typecheck on a fresh checkout.                                                                                                                   |
-| `l10n stamp <locale> [id…]` | Records the current source above the reviewed translations. With no ids, prints how many stamps it will update and stamps the whole locale. Pass `--all` to explicitly request bulk stamping.                                      |
-| `l10n prune [--dry-run]`    | Removes unused hand-written source messages and obsolete translations, including their attached comments. Prints the file, id and reason for each removal.                                                                         |
+| Command                                                  | What it does                                                                                                                                                                                                                       |
+| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `l10n extract`                                           | Writes the generated catalogues and outputs from the code. `--check` writes nothing and exits 1 if anything would change; `--watch` keeps running (`--full` types every file on every run); `--no-types` skips the TypeScript API. |
+| `l10n check`                                             | Checks that extraction is up to date, then checks every catalogue and translation.                                                                                                                                                 |
+| `l10n types`                                             | Writes only the `.d.ts`, from the catalogues on disk. It is fast: run it before a typecheck on a fresh checkout.                                                                                                                   |
+| `l10n stamp <locale> [id…]`                              | Records the current source above the reviewed translations. With no ids, prints how many stamps it will update and stamps the whole locale. Pass `--all` to explicitly request bulk stamping.                                      |
+| `l10n prune [--dry-run]`                                 | Removes unused hand-written source messages and obsolete translations, including their attached comments. Prints the file, id and reason for each removal.                                                                         |
+| `l10n setup-git`                                         | Sets up the Git merge driver for catalogues in the repository's local config (see [Merging catalogues](#merging-catalogues)). `--command=<cmd>` sets how Git runs `l10n`. Outside a Git repository it does nothing and exits 0.    |
+| `l10n merge <base> <ours> <theirs> [marker-size] [path]` | The merge driver itself, run by Git. It reads no config.                                                                                                                                                                           |
 
 For a selective stamp, pass message ids such as `l10n stamp ru greeting save-button`. Every requested id must have both a source and a translation in that locale. The command validates all ids before writing.
 
@@ -66,6 +68,29 @@ Once a translation has been reviewed against the new source, `l10n stamp <locale
 `l10n prune --dry-run` previews the removals without writing files. Source pruning follows the `unused` check. Translations of source messages removed in the same run are obsolete too. Run `l10n extract` first if generated sources need updating.
 
 Global options include `--config <path>`, `-h`/`--help` and `-v`/`--version`. The exit codes are 0 for success, 1 for problems and 2 for usage, config or Git errors.
+
+### Merging catalogues
+
+`@used` lists where the code uses each message as `file:line`, so any edit above a text changes it: two branches touching the same files conflict in every catalogue on those lines alone. Two ways out, which go together:
+
+- `used: "file"` in the config lists each file once (`# @used: src/app.tsx, src/menu.tsx`), so moving code no longer changes the catalogues. Translations copy `@used` from the source as before. `used: "none"` drops `@used` altogether.
+- The merge driver resolves a conflict whose sides differ only in `@used` lines: when the rest is the same on both sides it takes ours, when one side changed nothing else it takes the other side. Any other conflict stays, in your `merge.conflictStyle` (`diff3` and `zdiff3` keep the base).
+
+To use the driver, mark the catalogues in `.gitattributes`:
+
+```gitattributes
+locales/**/*.ftl merge=l10n
+```
+
+and set it up in each clone from `package.json` (Git's config is not committed):
+
+```json
+{ "scripts": { "prepare": "l10n setup-git" } }
+```
+
+Chain it if `prepare` already runs something (`"lefthook install && l10n setup-git"`). It writes `merge.l10n.driver = node_modules/.bin/l10n merge %O %A %B %L %P`, the path relative to the top of the work tree (Git runs a driver from there), so it works in every work tree and in a package in a subfolder. Give `--command="bunx l10n"` or similar for another runner. Without `merge=l10n` in `.gitattributes`, it prints the line to add.
+
+After a merge the driver resolved, `@used` may be stale (one side's lines won). The next `l10n extract` rewrites it from the merged code, and `l10n check` reports it as out of date until then.
 
 ### Check output in Git hooks
 
@@ -90,6 +115,7 @@ The config is `--config <path>`, or the first of `l10n.config.ts`, `.mts`, `.js`
 - `generate`: a source-locale file mapped to what fills it, either `code(...)` or a custom source (`{ kind, read }`, for texts from a manifest or schemas). A message written there by hand is an error.
 - `external`: FTL the catalogue uses but doesn't own, such as a shared glossary of terms.
 - `outputs`: `types(file)`, or custom outputs (`{ kind, file, render }`).
+- `used`: what `@used` lists: `"line"` (`file:line`, the default; no column), `"file"` (each file once, so moving code changes no catalogue; see [Merging catalogues](#merging-catalogues)) or `"none"` (no `@used`; translators lose where a text is used).
 - `check`: levels (`off`, `warn` or `error`) for `missing`, `fallback`, `todo`, `stale`, `source`, `unused` and `hardcoded`. `check.output` controls the CLI's warning output. Set `catalogues.<name>.check.unused` to override the project level for a catalogue.
 - `plugins`: project-wide checks of your own (`{ name, check(context) }`).
 - `runtime`: what the browser runtime reads, `url` and extra `functions`.
