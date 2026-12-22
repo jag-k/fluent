@@ -1,5 +1,11 @@
 # @jag-k/fluent-kit
 
+## 0.3.1
+
+### Patch Changes
+
+- fe7f177: Write `/`-separated paths on Windows too: `@used` comments, problems and the order of extracted messages are the same on every system.
+
 ## 0.3.0
 
 ### Minor Changes
