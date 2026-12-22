@@ -1,9 +1,9 @@
 import { t } from "./cli-l10n.js";
-import { dirname, relative } from "node:path";
+import { dirname } from "node:path";
 import { messageId, withAttributes } from "@jag-k/fluent";
 import { parseSync } from "oxc-parser";
 import type { ModuleNames } from "./config.js";
-import { resolveFrom } from "./files.js";
+import { relativePath, resolveFrom } from "./files.js";
 import { logCaught } from "./log.js";
 import type { VarType } from "./types.js";
 
@@ -357,7 +357,7 @@ function modulesOf(modules: Record<string, ModuleNames>, specifier: string, from
 
 /** Every message one file defines; problems where the call can't be read (dynamic ids, aliases, module-level `t`). */
 export function scanFile(path: string, code: string, root: string, modules: Record<string, ModuleNames>): ScanResult {
-  const file = relative(root, path);
+  const file = relativePath(root, path);
   const problems: Problem[] = [];
   const { program, comments, errors } = parseSync(path, code);
   for (const error of errors)

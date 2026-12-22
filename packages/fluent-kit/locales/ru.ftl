@@ -526,56 +526,56 @@ cli-config-load = не удалось загрузить { $path }: { $detail }
 cli-config-default = { $path }: экспорт по умолчанию должен содержать конфигурацию (defineConfig({ "{" } sourceLocale, locales, catalogues { "}" }))
 
 # @vars: $id (string), $other (string)
-# @used: packages/fluent-kit/src/project.ts:384
+# @used: packages/fluent-kit/src/project.ts:385
 # en: { $id }: one id, two texts (the other at { $other })
 cli-conflicting-id = { $id }: один ID соответствует двум текстам (второй в { $other })
 
 # @vars: $id (string), $other (string)
-# @used: packages/fluent-kit/src/project.ts:385
+# @used: packages/fluent-kit/src/project.ts:386
 # en: { $id }: hash collision with a different text at { $other }: give one of them an explicit id
 cli-hash-collision = { $id }: хеш совпадает с хешем другого текста в { $other }. Задайте одному из текстов явный ID
 
 # @vars: $id (string), $name (string), $other (string)
-# @used: packages/fluent-kit/src/project.ts:402
+# @used: packages/fluent-kit/src/project.ts:403
 # en: { $id }: ${ $name } has another type than at { $other }
 cli-conflicting-types = { $id }: тип ${ $name } отличается от типа в { $other }
 
 # @vars: $text (string)
-# @used: packages/fluent-kit/src/project.ts:424
+# @used: packages/fluent-kit/src/project.ts:425
 # en: hardcoded text “{ $text }”: show it through t() (or list it in code({ "{" } allow { "}" }) if it's a name)
 cli-hardcoded = текст «{ $text }» задан напрямую. Используйте t() или добавьте текст в code({ "{" } allow { "}" }), если это название
 
 # @vars: $kind (string), $detail (string)
-# @used: packages/fluent-kit/src/project.ts:450
+# @used: packages/fluent-kit/src/project.ts:451
 # en: the { $kind } source failed: { $detail }
 cli-source-error = сбой источника { $kind }: { $detail }
 
 # @vars: $id (string), $name (string), $type (string)
-# @used: packages/fluent-kit/src/project.ts:488
+# @used: packages/fluent-kit/src/project.ts:489
 # en: { $id }: ${ $name } is { $type }: pass a number, a Date, a string (or wrap: number(x), date(x))
 cli-variable-type = { $id }: ${ $name } имеет тип { $type }. Передайте число, Date, строку или используйте number(x), date(x)
 
 # @vars: $id (string), $name (string)
-# @used: packages/fluent-kit/src/project.ts:501
+# @used: packages/fluent-kit/src/project.ts:502
 # en: { $id }: the text uses ${ $name }, the call doesn't pass it
 cli-call-variable = { $id }: в тексте используется ${ $name }, но вызов её не передаёт
 
-# @used: packages/fluent-kit/src/project.ts:559
+# @used: packages/fluent-kit/src/project.ts:560
 # en: out of date: run `l10n extract`
 cli-out-of-date = файл устарел, выполните `l10n extract`
 
 # @vars: $path (string), $locale (string), $patterns (string)
-# @used: packages/fluent-kit/src/project.ts:574
+# @used: packages/fluent-kit/src/project.ts:575
 # en: { $path } isn't one of the catalogue's files in { $locale } ({ $patterns })
 cli-generated-path = { $path } не входит в каталог локали { $locale } ({ $patterns })
 
 # @vars: $plugin (string), $detail (string)
-# @used: packages/fluent-kit/src/project.ts:713
+# @used: packages/fluent-kit/src/project.ts:714
 # en: plugin { $plugin } failed: { $detail }
 cli-plugin-error = сбой плагина { $plugin }: { $detail }
 
 # @vars: $locale (string), $ids (string)
-# @used: packages/fluent-kit/src/project.ts:747
+# @used: packages/fluent-kit/src/project.ts:748
 # en: no translation with a source in { $locale } for: { $ids }
 cli-stamp-unknown = в локали { $locale } не найдены переводы с исходником для ID: { $ids }
 

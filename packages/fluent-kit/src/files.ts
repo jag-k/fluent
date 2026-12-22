@@ -1,12 +1,18 @@
 import { globSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
-import { isAbsolute, join, matchesGlob, resolve } from "node:path";
+import { isAbsolute, join, matchesGlob, relative, resolve } from "node:path";
+
+/** A path with `/` whatever the system: what catalogues, problems and globs hold is the same on Windows. */
+export const slashed = (path: string): string => path.replaceAll("\\", "/");
+
+/** The way from a folder to a file, `/`-separated. */
+export const relativePath = (from: string, to: string): string => slashed(relative(from, to));
 
 /** Files matching a glob under `cwd` (paths relative to it, `/`-separated, sorted). */
 export function globFiles(pattern: string, cwd: string): string[] {
   return globSync(pattern, { cwd, withFileTypes: false })
     .filter((path) => statSync(join(cwd, path), { throwIfNoEntry: false })?.isFile())
-    .map((path) => path.split("\\").join("/"))
+    .map(slashed)
     .toSorted();
 }
 

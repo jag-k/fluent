@@ -481,56 +481,56 @@ cli-config-load = cannot load { $path }: { $detail }
 cli-config-default = { $path }: the default export must be a config (defineConfig({ "{" } sourceLocale, locales, catalogues { "}" }))
 
 # @vars: $id (string), $other (string)
-# @used: packages/fluent-kit/src/project.ts:384
+# @used: packages/fluent-kit/src/project.ts:385
 # @code: 18wn8aou
 cli-conflicting-id = { $id }: one id, two texts (the other at { $other })
 
 # @vars: $id (string), $other (string)
-# @used: packages/fluent-kit/src/project.ts:385
+# @used: packages/fluent-kit/src/project.ts:386
 # @code: 0dqpso90
 cli-hash-collision = { $id }: hash collision with a different text at { $other }: give one of them an explicit id
 
 # @vars: $id (string), $name (string), $other (string)
-# @used: packages/fluent-kit/src/project.ts:402
+# @used: packages/fluent-kit/src/project.ts:403
 # @code: 0811vwba
 cli-conflicting-types = { $id }: ${ $name } has another type than at { $other }
 
 # @vars: $text (string)
-# @used: packages/fluent-kit/src/project.ts:424
+# @used: packages/fluent-kit/src/project.ts:425
 # @code: 11z8g01j
 cli-hardcoded = hardcoded text “{ $text }”: show it through t() (or list it in code({ "{" } allow { "}" }) if it's a name)
 
 # @vars: $kind (string), $detail (string)
-# @used: packages/fluent-kit/src/project.ts:450
+# @used: packages/fluent-kit/src/project.ts:451
 # @code: 1w3t56ph
 cli-source-error = the { $kind } source failed: { $detail }
 
 # @vars: $id (string), $name (string), $type (string)
-# @used: packages/fluent-kit/src/project.ts:488
+# @used: packages/fluent-kit/src/project.ts:489
 # @code: 1ykrdf4e
 cli-variable-type = { $id }: ${ $name } is { $type }: pass a number, a Date, a string (or wrap: number(x), date(x))
 
 # @vars: $id (string), $name (string)
-# @used: packages/fluent-kit/src/project.ts:501
+# @used: packages/fluent-kit/src/project.ts:502
 # @code: 1brzh2m2
 cli-call-variable = { $id }: the text uses ${ $name }, the call doesn't pass it
 
-# @used: packages/fluent-kit/src/project.ts:559
+# @used: packages/fluent-kit/src/project.ts:560
 # @code: 0zmjb9mg
 cli-out-of-date = out of date: run `l10n extract`
 
 # @vars: $path (string), $locale (string), $patterns (string)
-# @used: packages/fluent-kit/src/project.ts:574
+# @used: packages/fluent-kit/src/project.ts:575
 # @code: 1nmvf5se
 cli-generated-path = { $path } isn't one of the catalogue's files in { $locale } ({ $patterns })
 
 # @vars: $plugin (string), $detail (string)
-# @used: packages/fluent-kit/src/project.ts:713
+# @used: packages/fluent-kit/src/project.ts:714
 # @code: 0l6ny2db
 cli-plugin-error = plugin { $plugin } failed: { $detail }
 
 # @vars: $locale (string), $ids (string)
-# @used: packages/fluent-kit/src/project.ts:747
+# @used: packages/fluent-kit/src/project.ts:748
 # @code: 2di1ivrq
 cli-stamp-unknown = no translation with a source in { $locale } for: { $ids }
 

@@ -1,6 +1,6 @@
 import { t } from "./cli-l10n.js";
 import { existsSync, mkdirSync, readFileSync, realpathSync, watch, writeFileSync } from "node:fs";
-import { dirname, isAbsolute, relative, resolve } from "node:path";
+import { dirname, isAbsolute, resolve } from "node:path";
 import { type LoadedCatalogue, normalizeText, withAttributes } from "@jag-k/fluent";
 import { isGlob, pathsOf, resourcesFor, sourceLocaleOf } from "@jag-k/fluent/layout";
 import {
@@ -15,7 +15,7 @@ import {
 } from "./config.js";
 import { codeMessage, type Extracted, placeOf, syntacticVars, updateSource } from "./catalogue.js";
 import { type CatalogueFile, checkCatalogue } from "./check.js";
-import { globFiles, matchGlob, resolveFrom } from "./files.js";
+import { globFiles, matchGlob, relativePath, resolveFrom, slashed } from "./files.js";
 import { ftl, lineAt, parse } from "./ftl.js";
 import { catalogueTypes } from "./generate.js";
 import { logCaught } from "./log.js";
@@ -181,7 +181,8 @@ export class Project {
         out.add(resolve(this.root, path));
       }
     }
-    return [...out].toSorted();
+    // The order is the catalogue's too: by the same separator everywhere.
+    return [...out].toSorted((a, b) => (slashed(a) < slashed(b) ? -1 : 1));
   }
 
   /**
@@ -190,7 +191,7 @@ export class Project {
    */
   private inRoot(path: string): string | undefined {
     for (const base of [this.root, this.realRoot]) {
-      const rel = relative(base, path).split("\\").join("/");
+      const rel = relativePath(base, path);
       if (!rel.startsWith("../") && rel !== ".." && !isAbsolute(rel)) return rel;
     }
     return undefined;
@@ -339,7 +340,7 @@ export class Project {
       for (const path of this.codeFiles(unit.source)) {
         const scan = this.scanned(unit, path);
         for (const text of scan.strings) strings.add(text);
-        const file = relative(this.root, path);
+        const file = relativePath(this.root, path);
         // Typed: the templates the calls are given (their ids checked against the source; a part not literal is an error) and every
         // other id-shaped template (an id built ahead, `const id = \`x-${kind}\` as const`: its ids count as used). A variable passed as is isn't typed: its type comes from the catalogue itself.
         const asked = scan.uses.filter((use) => use.literal === undefined && (use.template?.includes("${") ?? false));
@@ -419,7 +420,7 @@ export class Project {
             if (!allow.has(item.text))
               problems.push({
                 level,
-                where: `${relative(this.root, path)}:${item.line}`,
+                where: `${relativePath(this.root, path)}:${item.line}`,
                 kind: "hardcoded text",
                 message: t(
                   { id: "cli-hardcoded", msg: 'hardcoded text “{ $text }”: show it through t() (or list it in code({ "{" } allow { "}" }) if it\'s a name)' },
@@ -589,7 +590,7 @@ export class Project {
           present.add(path);
           return { path: file.path, text: written.get(path)?.text ?? file.text };
         });
-        for (const [path, file] of written) if (!present.has(path)) source.push({ ...file, path: relative(this.root, path) });
+        for (const [path, file] of written) if (!present.has(path)) source.push({ ...file, path: relativePath(this.root, path) });
         return source;
       };
       if (sync) {
@@ -748,7 +749,7 @@ export class Project {
       );
     options.beforeWrite?.(count);
     const written: string[] = [];
-    for (const [path, text] of edits) if (writeIfChanged(path, text)) written.push(relative(this.root, path));
+    for (const [path, text] of edits) if (writeIfChanged(path, text)) written.push(relativePath(this.root, path));
     return written;
   }
 
@@ -775,7 +776,7 @@ export class Project {
     const removed = [];
     for (const { path, text, ...ids } of edits) {
       if (!dryRun) writeIfChanged(path, text);
-      removed.push({ path: relative(this.root, path), ...ids });
+      removed.push({ path: relativePath(this.root, path), ...ids });
     }
     return removed;
   }
